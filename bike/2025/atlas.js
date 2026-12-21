@@ -177,7 +177,7 @@
       }
     }
 
-    function drawRoutes(routes, { list, color, dailyMax, season, caption }) {
+    function drawRoutes(routes, { list, color, dailyMax, season, caption, initialRoute }) {
       clearRide();
       routeLayer.clearLayers();
       if (routeZoomed) boundsFit();
@@ -309,7 +309,8 @@
         list.append(item);
         rows.push(button);
       });
-      select(0);
+      if (initialRoute === undefined) select(0);
+      else inspect(initialRoute);
     }
 
     function renderFlow() {
@@ -330,8 +331,18 @@
       const dailyMax = Math.max(1, ...seasons.flatMap((s) => s.cells.map((c) => c.count / s.days)));
       const routeMax = Math.max(1, ...seasons.flatMap((s) =>
         s.cells.flatMap((c) => c.routes.map((r) => r.count / s.days))));
-      let season = seasons[0];
-      let chosenCell;
+      const request = new URLSearchParams(location.search);
+      const linkedSeason = seasons.find((s) => s.id === request.get("season"));
+      function linkedTrip(trip) {
+        if (trip.origin.number !== request.get("from") || trip.destination.number !== request.get("to")) return false;
+        const routeKey = [trip.origin.lon, trip.origin.lat, trip.destination.lon, trip.destination.lat]
+          .map((value) => value.toFixed(6)).join(",");
+        return routeKey === request.get("route");
+      }
+      const linkedCell = linkedSeason?.cells.findIndex((cell) => cell.routes.some(linkedTrip)) ?? -1;
+      let season = linkedCell >= 0 ? linkedSeason : seasons[0];
+      let chosenCell = linkedCell >= 0 ? linkedCell : undefined;
+      let initialRoute = linkedCell >= 0 ? season.cells[linkedCell].routes.findIndex(linkedTrip) : undefined;
 
       function showPair(index) {
         const start = groups[Math.floor(index / n)];
@@ -364,7 +375,8 @@
           from: [trip.origin.lon, trip.origin.lat], to: [trip.destination.lon, trip.destination.lat],
           origin: trip.origin.name, destination: trip.destination.name, count: trip.count, trip,
         })), { list, color: zones[start].fill, season, dailyMax: routeMax,
-          caption: `${season.label} · ${start} → ${end}` });
+          caption: `${season.label} · ${start} → ${end}`, initialRoute });
+        initialRoute = undefined;
       }
 
       function updateSeason() {

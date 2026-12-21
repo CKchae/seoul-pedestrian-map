@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7ebf4">
+  <meta name="description" content="2025년 서울 따릉이의 용도지역 간 이동 방향, 계절 변화와 왕복 경로를 살펴봅니다.">
+  <title>서울 따릉이 | 이동 통계</title>
+  <link rel="stylesheet" href="../../vendor/leaflet.css">
+  <link rel="stylesheet" href="statistics.css?v=1">
+  <script defer src="../../vendor/leaflet.js"></script>
+  <script defer src="statistics.js?v=1"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-bar">
+      <div class="identity">
+        <span class="identity-icon" aria-hidden="true"></span>
+        <div><p>서울 따릉이</p><h1>이동 통계</h1></div>
+      </div>
+      <nav class="window-nav" aria-label="따릉이 화면">
+        <a href="../?v=statistics#seasonal">이동 지도</a>
+        <span aria-current="page">통계 분석</span>
+      </nav>
+      <time class="workspace-year" datetime="2025">2025년 1–12월</time>
+    </header>
+
+    <div class="work-panes" id="work-panes" hidden>
+      <section class="map-pane" aria-labelledby="map-title">
+        <header class="pane-bar">
+          <div><h2 id="map-title">서울의 대여소</h2><p id="map-context">선택한 용도지역의 주요 이동</p></div>
+          <button class="quiet-button" id="reset-geography" type="button">서울 전체</button>
+        </header>
+        <div class="map-stage">
+          <div id="statistics-map" aria-label="대여소와 추정 경로 지도"></div>
+          <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="map-defs" aria-hidden="true">
+            <defs><pattern id="district-dots" patternUnits="userSpaceOnUse" width="5" height="5">
+              <rect width="5" height="5" fill="#eaf0fb"/><circle cx="2.5" cy="2.5" r=".75" fill="#b7c8e2"/>
+            </pattern></defs>
+          </svg>
+          <div id="map-key" class="map-key" aria-label="지도 범례"></div>
+        </div>
+        <div id="route-preview" class="route-preview" aria-live="polite"></div>
+      </section>
+
+      <aside class="browse-pane" aria-label="분석 주제와 대여소 조합">
+        <div class="topic-panel"><h2>분석 주제</h2><div class="topics" id="stat-topics" role="group" aria-label="분석 주제 선택"></div></div>
+        <div class="browse-routes">
+          <div class="browse-title"><h2>대여소 조합</h2><span id="route-count"></span></div>
+          <input type="search" id="route-search" placeholder="대여소나 자치구 검색" aria-label="대여소나 자치구 검색">
+          <div class="route-choices" id="route-choices" aria-label="대여소 조합 선택"></div>
+        </div>
+      </aside>
+
+      <section class="analysis-pane" aria-labelledby="analysis-title">
+        <div class="analysis-filters">
+          <label>용도지역 조합<select id="stat-pair"></select></label>
+          <label>분석 기간<select id="stat-period"></select></label>
+        </div>
+        <div class="analysis-title"><h2 id="analysis-title"></h2><p id="analysis-caption"></p></div>
+        <div class="analysis-cards" id="analysis-cards"></div>
+        <details class="method">
+          <summary>자료와 집계 기준</summary>
+          <div id="method-copy"></div>
+          <p>자료 · <a href="https://data.seoul.go.kr/dataList/OA-15182/F/1/datasetView.do" target="_blank" rel="noopener">서울시 공공자전거 대여이력</a> · 브이월드 용도지역 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+        </details>
+      </section>
+    </div>
+    <p class="load-status" id="stat-status" role="status">2025년 이동 통계를 불러오는 중입니다.</p>
+  </main>
+</body>
+</html>

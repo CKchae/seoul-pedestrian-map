@@ -34,6 +34,10 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 nav { display: flex; align-items: center; gap: 26px; color: var(--muted); font-size: .86rem; }
 nav a:hover, footer a:hover { color: var(--cyan); }
 .atlas-intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 30px 0 22px; }
+.atlas-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; }
+.statistics-link { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; color: #d1f7ff;
+  background: #19333f; border: 1px solid #365b69; border-radius: 7px; font-size: .8rem; font-weight: 690; white-space: nowrap; }
+.statistics-link:hover { border-color: var(--cyan); }
 .analysis-period { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; }
 .analysis-period select { min-width: 142px; color: var(--text); }
 .date { display: flex; align-items: center; gap: 8px; color: var(--cyan); font-size: .74rem; font-weight: 720; letter-spacing: .07em; }

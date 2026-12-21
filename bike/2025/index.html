@@ -7,10 +7,10 @@
 <meta name="description" content="서울 따릉이 대여소, 용도지역, 계절·시간대별 대여와 반납 흐름을 살펴보는 지도">
 <title>서울 따릉이 이동 지도</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
-<link rel="stylesheet" href="atlas.css?v=ride-1">
+<link rel="stylesheet" href="atlas.css?v=statistics-1">
 <script defer src="../vendor/leaflet.js"></script>
 <script defer src="cycling-player.js?v=ride-1"></script>
-<script defer src="atlas.js?v=ride-1"></script>
+<script defer src="atlas.js?v=statistics-1"></script>
 <script defer src="dashboard.js"></script>
 <script defer src="zoning.js"></script>
 </head>
@@ -33,23 +33,26 @@
         <h1 id="atlas-title">서울 따릉이 이동 지도</h1>
         <p class="lede">용도지역, 대여소, 계절과 시간대에 따른 이동을 살펴보세요.</p>
       </div>
-      <label class="analysis-period">연간·월별 분석 기간
-        <select id="bike-period">
-          <option value="">2025년 전체</option>
-          <option value="2025-01">1월</option>
-          <option value="2025-02">2월</option>
-          <option value="2025-03">3월</option>
-          <option value="2025-04">4월</option>
-          <option value="2025-05">5월</option>
-          <option value="2025-06">6월</option>
-          <option value="2025-07">7월</option>
-          <option value="2025-08">8월</option>
-          <option value="2025-09">9월</option>
-          <option value="2025-10">10월</option>
-          <option value="2025-11">11월</option>
-          <option value="2025-12">12월</option>
-        </select>
-      </label>
+      <div class="atlas-actions">
+        <label class="analysis-period">연간·월별 분석 기간
+          <select id="bike-period">
+            <option value="">2025년 전체</option>
+            <option value="2025-01">1월</option>
+            <option value="2025-02">2월</option>
+            <option value="2025-03">3월</option>
+            <option value="2025-04">4월</option>
+            <option value="2025-05">5월</option>
+            <option value="2025-06">6월</option>
+            <option value="2025-07">7월</option>
+            <option value="2025-08">8월</option>
+            <option value="2025-09">9월</option>
+            <option value="2025-10">10월</option>
+            <option value="2025-11">11월</option>
+            <option value="2025-12">12월</option>
+          </select>
+        </label>
+        <a class="statistics-link" href="statistics/" target="_blank" rel="noopener" aria-label="통계 분석 새 창에서 열기">통계 분석 <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
 
     <div class="atlas-grid">

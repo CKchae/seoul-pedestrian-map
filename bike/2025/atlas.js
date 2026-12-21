@@ -226,7 +226,7 @@
   }
 
   const image = new Image();
-  image.src = "seoul-atlas.webp";
+  image.src = "../seoul-atlas.webp";
   Promise.all([readJSON("atlas.json"), readJSON("zoning.json"),image.decode()])
     .then(([atlas,od])=>createMap(atlas,od,image))
     .catch(() => { message.textContent = "지도를 불러오지 못했습니다. 페이지를 새로고침해 주세요."; });

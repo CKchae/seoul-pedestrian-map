@@ -3,150 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0d13">
-<meta name="description" content="서울 따릉이 대여소, 용도지역, 시간대별 대여·반납 이동을 살펴보는 지도">
-<title>서울 따릉이 이동 지도</title>
-<link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="atlas.css">
-<script defer src="vendor/leaflet.js"></script>
-<script defer src="atlas.js"></script>
-<script defer src="dashboard.js"></script>
-<script defer src="zoning.js"></script>
+<title>2025년 서울 따릉이 이동 지도</title>
+<link rel="canonical" href="2025/">
+<script>
+  const atlas = new URL("2025/", location.href);
+  atlas.search = location.search;
+  atlas.hash = location.hash;
+  location.replace(atlas);
+</script>
 </head>
 <body>
-<header class="masthead">
-  <div class="wrap masthead-inner">
-    <a class="brand" href="./" aria-label="서울 따릉이 이동 지도 처음으로"><i aria-hidden="true"></i> 서울 따릉이</a>
-    <nav aria-label="페이지 탐색">
-      <a href="#atlas">지도</a>
-      <a href="#analysis">이용 분석</a>
-    </nav>
-  </div>
-</header>
-<main class="wrap">
-  <section id="atlas" aria-labelledby="atlas-title">
-    <div class="atlas-intro">
-      <div>
-        <p class="date"><span aria-hidden="true"></span> 서울 · 2025년 1–12월</p>
-        <h1 id="atlas-title">서울 따릉이 이동 지도</h1>
-        <p class="lede">용도지역, 대여소, 출퇴근 시간대의 이동을 살펴보세요.</p>
-      </div>
-      <label class="analysis-period">분석 기간
-        <select id="bike-period">
-          <option value="">2025년 전체</option>
-          <option value="2025-01">1월</option>
-          <option value="2025-02">2월</option>
-          <option value="2025-03">3월</option>
-          <option value="2025-04">4월</option>
-          <option value="2025-05">5월</option>
-          <option value="2025-06">6월</option>
-          <option value="2025-07">7월</option>
-          <option value="2025-08">8월</option>
-          <option value="2025-09">9월</option>
-          <option value="2025-10">10월</option>
-          <option value="2025-11">11월</option>
-          <option value="2025-12">12월</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="atlas-grid">
-      <div class="map-shell">
-        <div id="atlas-map" aria-label="서울 따릉이 지도"></div>
-        <button class="map-reset" id="atlas-reset" type="button" disabled>서울 전체</button>
-        <div class="map-message" id="map-message" role="status">지도를 불러오는 중입니다.</div>
-      </div>
-      <aside class="atlas-side" aria-label="지도 보기와 범례">
-        <div class="atlas-side-top">
-          <h2>지도 보기</h2>
-          <div class="atlas-modes" role="group" aria-label="지도 레이어">
-            <button type="button" data-mode="zones" aria-pressed="true" disabled><i class="zone-mark" aria-hidden="true"></i>용도지역</button>
-            <button type="button" data-mode="stations" aria-pressed="false" disabled><i class="station-mark" aria-hidden="true"></i>대여 건수</button>
-            <button type="button" data-mode="am" aria-pressed="false" disabled><i class="flow-mark" aria-hidden="true">↗</i>오전 이동</button>
-            <button type="button" data-mode="pm" aria-pressed="false" disabled><i class="flow-mark pm-mark" aria-hidden="true">↙</i>저녁 이동</button>
-          </div>
-        </div>
-
-        <section class="map-details" aria-labelledby="map-details-title">
-          <h3 id="map-details-title">용도지역 범례</h3>
-          <p class="muted" id="map-mode-help">대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다.</p>
-          <ul class="legend-list" id="atlas-legend"></ul>
-          <div id="atlas-flow" hidden>
-            <label class="map-day">요일 <select id="atlas-day"><option value="work">평일</option><option value="rest">주말·공휴일</option></select></label>
-            <ol id="atlas-flow-list" aria-label="주요 대여소 간 이동"></ol>
-          </div>
-          <p id="station-detail" role="status" hidden></p>
-        </section>
-
-        <div class="atlas-side-bottom">
-          <a href="#analysis">이용 분석 보기 <span aria-hidden="true">↓</span></a>
-        </div>
-      </aside>
-    </div>
-  </section>
-
-  <section class="analysis-page" id="analysis" aria-labelledby="analysis-title">
-    <div class="analysis-header">
-      <div>
-        <p class="date"><span aria-hidden="true"></span> 대여일 기준</p>
-        <h2 id="analysis-title">2025년 이용 분석</h2>
-      </div>
-      <a class="return-map" href="#atlas">지도 보기 ↑</a>
-    </div>
-    <dl class="cards">
-      <div class="card"><dt>대여 건수</dt><dd id="total">—</dd></div>
-      <div class="card"><dt>하루 평균</dt><dd id="daily">—</dd></div>
-      <div class="card"><dt>최다 대여 시간</dt><dd id="peak">—</dd></div>
-    </dl>
-    <section class="panel" aria-labelledby="hours-title">
-      <div class="heading">
-        <div>
-          <h3 id="hours-title">시간대별 대여</h3>
-          <p class="muted">해당 요일의 하루 평균 대여 건수</p>
-        </div>
-        <div class="filters" role="group" aria-label="요일 선택">
-          <button type="button" data-day="all" aria-pressed="true" disabled>전체</button>
-          <button type="button" data-day="work" aria-pressed="false" disabled>평일</button>
-          <button type="button" data-day="rest" aria-pressed="false" disabled>주말·공휴일</button>
-        </div>
-      </div>
-      <div class="plot" id="plot" hidden>
-        <div class="scale" id="scale" aria-hidden="true"></div>
-        <div class="bars" id="bars" role="group" aria-label="시간대별 하루 평균 대여 건수"></div>
-        <div class="times" aria-hidden="true"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span></div>
-      </div>
-      <p class="detail" id="detail" role="status">대여이력 집계를 불러오는 중입니다.</p>
-    </section>
-    <section class="panel" aria-labelledby="zones-title">
-      <h3 id="zones-title">용도지역별 대여·반납</h3>
-      <p class="muted" id="zoning-coverage" role="status">용도지역 집계를 불러오는 중입니다.</p>
-      <div class="table-wrap" id="zone-summary" hidden>
-        <table aria-label="용도지역별 대여와 반납">
-          <thead><tr><th scope="col">용도지역</th><th scope="col">대여소</th><th scope="col">대여</th><th scope="col">반납</th><th scope="col">대여소당 일평균 대여</th></tr></thead>
-          <tbody id="zone-rows"></tbody>
-        </table>
-      </div>
-      <p class="note muted">상반기는 6월 말, 하반기는 12월 말 대여소 목록을 사용했습니다. 용도지역은 브이월드 조회 시점 기준입니다. 일평균 대여는 목록 기준 대여소별 일수의 합으로 나눴습니다.</p>
-    </section>
-    <section class="panel" id="od-analysis" aria-labelledby="od-title" hidden>
-      <div class="heading">
-        <div>
-          <h3 id="od-title">출발·도착 용도지역</h3>
-          <p class="muted">행은 대여 용도지역, 열은 반납 용도지역입니다.</p>
-        </div>
-        <div class="controls">
-          <label>요일<select id="od-day"><option value="work">평일</option><option value="rest">주말·공휴일</option></select></label>
-          <label>대여 시간<select id="od-period"><option value="am">07:00–10:00</option><option value="pm">17:00–20:00</option><option value="other">그 외</option></select></label>
-        </div>
-      </div>
-      <div class="table-wrap"><table id="od-matrix" aria-label="출발·도착 용도지역별 대여 건수"></table></div>
-      <p class="muted note">평일은 공휴일을 제외한 월–금입니다. 시간대와 방향으로 통근과 일치하는 패턴을 살펴볼 수 있습니다.</p>
-    </section>
-  </section>
-  <footer>
-    <p>자료 · <a href="https://data.seoul.go.kr/">서울특별시 공공자전거</a> · <a href="https://www.vworld.kr/">브이월드 도시지역</a> · 연속수치지형도 도로중심선 · 서울 자치구 행정경계</p>
-    <p>수면 · <a href="https://github.com/belus122/real-seoul">real-seoul</a> 가공 자료 · 기후에너지환경부 하천 공간정보 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
-  </footer>
-</main>
+  <main><p><a href="2025/">2025년 서울 따릉이 이동 지도 열기</a></p></main>
 </body>
 </html>

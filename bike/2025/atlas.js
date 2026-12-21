@@ -85,6 +85,7 @@
   function createMap(atlas, od, image) {
     const map = L.map("atlas-map", { zoomControl: false, preferCanvas: true, scrollWheelZoom: false,
       minZoom: 9, maxZoom: 15, zoomSnap: .25, zoomDelta: .5, attributionControl: true });
+    const player = createCyclingPlayer(map);
     const mapNode = element("atlas-map");
     const bounds = L.latLngBounds(atlas.bounds);
     const cityPadding = [15, 18];
@@ -99,6 +100,7 @@
     const day = element("atlas-day");
     const period = element("bike-period");
     const seasonPanel = element("atlas-seasonal");
+    const routeSummary = element("route-summary");
     let cyclingRequest;
     let routeZoomed = false;
     let seasonalRequest;
@@ -111,6 +113,11 @@
       routeZoomed = false;
       map.fitBounds(bounds, { padding: cityPadding, animate: false });
     };
+    function clearRide() {
+      player.clear();
+      routeSummary.hidden = true;
+      routeSummary.replaceChildren();
+    }
 
     L.imageOverlay(image.src, bounds, { interactive: false, alt: "서울 용도지역과 도로·수면 지도" }).addTo(map);
     map.attributionControl.setPrefix(false);
@@ -120,6 +127,7 @@
     boundsFit();
     reset.disabled = false;
     reset.addEventListener("click", () => {
+      clearRide();
       boundsFit();
       map.closePopup();
     });
@@ -170,6 +178,7 @@
     }
 
     function drawRoutes(routes, { list, color, dailyMax, season, caption }) {
+      clearRide();
       routeLayer.clearLayers();
       if (routeZoomed) boundsFit();
       list.replaceChildren();
@@ -222,6 +231,7 @@
       async function inspect(index, location) {
         const route = routes[index];
         const routeBounds = L.latLngBounds(paths[index]);
+        clearRide();
         select(index);
         lines[index].closeTooltip();
         const { content, distance, status } = routePopup(caption, route, season);
@@ -229,14 +239,19 @@
           map.fitBounds(routeBounds, { padding: [48, 48], maxZoom: 13.25, animate: false });
           routeZoomed = true;
         }
-        const popup = L.popup({
-          maxWidth: Math.min(280, map.getSize().x - 62),
-          autoPanPaddingTopLeft: [14, 58], autoPanPaddingBottomRight: [14, 14],
-        })
-          .setLatLng(location ?? routeBounds.getCenter()).setContent(content).openOn(map);
-        if (!location && window.matchMedia("(max-width: 740px)").matches) {
-          mapNode.scrollIntoView({ block: "nearest" });
+        let popup;
+        if (window.matchMedia("(max-width: 740px)").matches) {
+          map.closePopup();
+          routeSummary.replaceChildren(content);
+          routeSummary.hidden = false;
+          if (!location) mapNode.scrollIntoView({ block: "start" });
+        } else {
+          popup = L.popup({
+            maxWidth: Math.min(280, map.getSize().x - 62), offset: [0, -43],
+            autoPanPaddingTopLeft: [14, 58], autoPanPaddingBottomRight: [14, 75],
+          }).setLatLng(location ?? routeBounds.getCenter()).setContent(content).openOn(map);
         }
+        const stillSelected = () => popup ? map.hasLayer(popup) : content.parentNode === routeSummary;
 
         try {
           cyclingRequest ??= readJSON("cycling-routes.json").catch((error) => {
@@ -244,7 +259,7 @@
             throw error;
           });
           const data = await cyclingRequest;
-          if (!map.hasLayer(popup)) return;
+          if (!stillSelected()) return;
           const key = [...route.from, ...route.to].map((value) => value.toFixed(6)).join(",");
           const estimate = data.routes[key];
           if (estimate) {
@@ -254,21 +269,27 @@
             const [startSnap, endSnap] = estimate.snapMetres;
             status.textContent = `OSM ${data.snapshot.slice(0, 10)} 기준 추정. 출발 ${fmt.format(startSnap)}m와 도착 ${fmt.format(endSnap)}m의 점선 연결 구간은 거리에서 제외했습니다.`;
             routeBounds.extend(L.latLngBounds(roadPath));
-            map.fitBounds(routeBounds, { padding: [45, 58], maxZoom: 15, animate: false });
+            let topPadding = 95;
+            if (popup) {
+              const north = roadPath.reduce((a, b) => a.lat > b.lat ? a : b);
+              popup.setLatLng(north).update();
+              topPadding = Math.min(map.getSize().y - 190, popup.getElement().offsetHeight + 102);
+            }
+            map.fitBounds(routeBounds, { paddingTopLeft: [45, topPadding], paddingBottomRight: [45, 75], maxZoom: 15, animate: false });
             routeZoomed = true;
-            popup.setLatLng(roadPath.at(-1));
+            player.load(roadPath, color);
           } else {
             highlight.clearLayers();
             lines[index].setStyle({ opacity: .42, dashArray: "4 5" });
             distance.textContent = "연결 미확인";
             status.textContent = "두 대여소를 잇는 자전거 경로가 확인되지 않았습니다.";
           }
-          popup.update();
+          popup?.update();
         } catch {
-          if (map.hasLayer(popup)) {
+          if (stillSelected()) {
             distance.textContent = "불러오기 실패";
             status.textContent = "이동선을 다시 누르면 경로를 불러옵니다.";
-            popup.update();
+            popup?.update();
           }
         }
       }
@@ -295,7 +316,7 @@
       const mode = flows[currentMode];
       const routes = selection().flows[day.value + currentMode] ?? [];
       modeHelp.textContent = routes.length
-        ? `${mode.hours} · 이동선을 누르면 추정 자전거 경로와 거리가 표시됩니다.`
+        ? `${mode.hours} · 이동선을 누르면 추정 경로를 재생하고 주행거리를 볼 수 있습니다.`
         : "이 조건에서 표시할 이동이 없습니다.";
       drawRoutes(routes, { color: mode.color, list: element("atlas-flow-list"), caption: `${mode.title} · ${mode.hours}` });
     }
@@ -420,6 +441,7 @@
 
     function setMode(mode) {
       currentMode = mode;
+      clearRide();
       map.closePopup();
       if (routeZoomed) boundsFit();
       stationLayer.clearLayers();

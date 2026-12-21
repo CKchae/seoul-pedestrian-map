@@ -7,9 +7,10 @@
 <meta name="description" content="서울 따릉이 대여소, 용도지역, 계절·시간대별 대여와 반납 흐름을 살펴보는 지도">
 <title>서울 따릉이 이동 지도</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
-<link rel="stylesheet" href="atlas.css?v=cycling-1">
+<link rel="stylesheet" href="atlas.css?v=ride-1">
 <script defer src="../vendor/leaflet.js"></script>
-<script defer src="atlas.js?v=cycling-1"></script>
+<script defer src="cycling-player.js?v=ride-1"></script>
+<script defer src="atlas.js?v=ride-1"></script>
 <script defer src="dashboard.js"></script>
 <script defer src="zoning.js"></script>
 </head>
@@ -52,10 +53,18 @@
     </div>
 
     <div class="atlas-grid">
-      <div class="map-shell">
-        <div id="atlas-map" aria-label="서울 따릉이 지도"></div>
-        <button class="map-reset" id="atlas-reset" type="button" disabled>서울 전체</button>
-        <div class="map-message" id="map-message" role="status">지도를 불러오는 중입니다.</div>
+      <div class="atlas-map-column">
+        <div class="map-shell">
+          <div id="atlas-map" aria-label="서울 따릉이 지도"></div>
+          <button class="map-reset" id="atlas-reset" type="button" disabled>서울 전체</button>
+          <div class="map-message" id="map-message" role="status">지도를 불러오는 중입니다.</div>
+          <div class="ride-controls" id="ride-controls" role="group" aria-label="자전거 경로 재생" hidden>
+            <button id="ride-toggle" type="button"><span class="ride-toggle-symbol" aria-hidden="true"></span><span id="ride-toggle-label">재생</span></button>
+            <button id="ride-replay" type="button"><span aria-hidden="true">↺</span>다시 보기</button>
+            <progress id="ride-progress" aria-label="경로 재생 진행률" max="1" value="0"></progress>
+          </div>
+        </div>
+        <section id="route-summary" class="route-summary" aria-label="이동 상세 정보" hidden></section>
       </div>
       <aside class="atlas-side" aria-label="지도 보기와 범례">
         <div class="atlas-side-top">
@@ -88,7 +97,7 @@
               <ul id="season-comparison" aria-label="계절별 하루 평균 이동"></ul>
             </details>
             <h4 class="season-routes-title" id="season-routes-title">주요 대여소 간 이동</h4>
-            <p class="muted" id="season-route-help">이동선이나 목록을 누르면 추정 자전거 경로와 거리가 표시됩니다.</p>
+            <p class="muted" id="season-route-help">이동선이나 목록을 누르면 추정 경로를 재생하고 주행거리를 볼 수 있습니다.</p>
             <ol id="season-flow-list" class="route-list" aria-label="선택한 계절과 용도지역의 주요 이동"></ol>
             <details class="season-method">
               <summary>집계 기준</summary>

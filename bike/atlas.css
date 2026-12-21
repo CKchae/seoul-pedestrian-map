@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Pretendard;
+  src: url("fonts/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   --bg: #0b0d13;
@@ -7,12 +14,11 @@
   --muted: #9ca5b9;
   --cyan: #60e1e2;
   --pink: #fa67b8;
-  --serif: "Noto Serif KR", "Noto Serif CJK KR", "Batang", Georgia, serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: 22px; }
-body { margin: 0; color: var(--text); background: var(--bg); font-family: "Noto Sans KR", system-ui, -apple-system, sans-serif; line-height: 1.55; }
+body { margin: 0; color: var(--text); background: var(--bg); font-family: Pretendard, system-ui, -apple-system, sans-serif; line-height: 1.55; }
 a { color: inherit; text-decoration: none; }
 p { margin: 0; }
 button, select { font: inherit; color: inherit; }
@@ -30,7 +36,7 @@ nav a:hover, footer a:hover { color: var(--cyan); }
 .atlas-intro { padding: 30px 0 22px; }
 .date { display: flex; align-items: center; gap: 8px; color: var(--cyan); font-size: .74rem; font-weight: 720; letter-spacing: .07em; }
 .date span { width: 5px; height: 5px; background: var(--cyan); border-radius: 50%; }
-h1, .analysis-header h2 { font-family: var(--serif); letter-spacing: -.075em; }
+h1, .analysis-header h2 { letter-spacing: -.055em; }
 h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 7px; line-height: 1.15; }
 .lede, .muted, dt, footer { color: var(--muted); }
 .lede { font-size: .9rem; }
@@ -44,6 +50,7 @@ h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 
 .map-message { position: absolute; z-index: 600; inset: auto auto 23px 15px; border: 1px solid var(--line); padding: 7px 11px; border-radius: 6px; background: #10131cf2; color: var(--muted); font-size: .78rem; }
 .map-shell .leaflet-bar { box-shadow: none; border: 1px solid #343849; border-radius: 8px; overflow: hidden; }
 .map-shell .leaflet-bar a { width: 34px; height: 34px; line-height: 33px; background: #151823; color: var(--text); border-color: #343849; }
+.map-shell .leaflet-bar a, .map-shell .leaflet-container a.leaflet-popup-close-button { font-family: inherit; }
 .map-shell .leaflet-bar a:hover { background: #242838; color: var(--cyan); }
 .map-shell .leaflet-bar a.leaflet-disabled { color: #6d7381; }
 .map-shell .leaflet-bottom .leaflet-control { margin: 0 12px 10px; }

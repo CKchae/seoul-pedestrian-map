@@ -127,11 +127,12 @@ select { border: 1px solid #383e51; background: #171a26; border-radius: 7px; pad
 .season-compare li[aria-current="true"] .season-bar i { background: var(--cyan); }
 .season-routes-title { margin: 13px 0 1px; font-size: .8rem; }
 .season-method p { margin-top: 4px; }
-.season-popup .season-popup-period { color: var(--cyan); font-size: 11px; font-weight: 700; margin-bottom: 4px; }
-.season-popup .season-popup-stations { color: #f3effe; margin: 0 0 4px; }
-.season-popup .season-popup-zone { color: #b5c3d7; font-size: 11px; }
-.season-popup dl { display: grid; grid-template-columns: auto auto; gap: 3px 12px; padding-top: 7px; margin: 7px 0 0; border-top: 1px solid var(--line); }
-.season-popup dl dd { margin: 0; font-size: 12px; text-align: right; letter-spacing: normal; }
+.route-popup .route-popup-period { color: var(--cyan); font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+.route-popup .route-popup-stations { color: #f3effe; margin: 0 0 4px; }
+.route-popup .route-popup-note { color: #b5c3d7; font-size: 11px; }
+.route-popup dl { display: grid; grid-template-columns: auto auto; gap: 3px 12px; padding-block: 7px; margin: 7px 0 0; border-top: 1px solid var(--line); }
+.route-popup dl dd { margin: 0; font-size: 12px; text-align: right; letter-spacing: normal; }
+.route-popup .route-popup-distance { color: var(--cyan); font-weight: 750; }
 
 .analysis-page { margin-top: 55px; }
 .analysis-header { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 15px; }

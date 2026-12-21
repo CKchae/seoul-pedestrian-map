@@ -7,9 +7,9 @@
 <meta name="description" content="서울 따릉이 대여소, 용도지역, 계절·시간대별 대여와 반납 흐름을 살펴보는 지도">
 <title>서울 따릉이 이동 지도</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
-<link rel="stylesheet" href="atlas.css?v=seasonal-1">
+<link rel="stylesheet" href="atlas.css?v=cycling-1">
 <script defer src="../vendor/leaflet.js"></script>
-<script defer src="atlas.js?v=seasonal-1"></script>
+<script defer src="atlas.js?v=cycling-1"></script>
 <script defer src="dashboard.js"></script>
 <script defer src="zoning.js"></script>
 </head>
@@ -88,12 +88,13 @@
               <ul id="season-comparison" aria-label="계절별 하루 평균 이동"></ul>
             </details>
             <h4 class="season-routes-title" id="season-routes-title">주요 대여소 간 이동</h4>
-            <p class="muted" id="season-route-help">대여소를 잇는 직선이나 목록을 누르면 상세가 열립니다.</p>
+            <p class="muted" id="season-route-help">이동선이나 목록을 누르면 추정 자전거 경로와 거리가 표시됩니다.</p>
             <ol id="season-flow-list" class="route-list" aria-label="선택한 계절과 용도지역의 주요 이동"></ol>
             <details class="season-method">
               <summary>집계 기준</summary>
               <p>출발·도착 대여소가 각각 주거·상업·공업·녹지로 분류된 대여를 집계했습니다. 서로 다른 대여소 간 이동을 계절의 전체 일수로 나눴습니다.</p>
               <p id="season-method-limit"></p>
+              <p>추정 경로는 OpenStreetMap 도로의 연결과 자전거 통행 정보를 따릅니다. 대여소 좌표를 도로에 연결한 점선 구간은 거리에서 제외했습니다.</p>
             </details>
           </div>
           <p id="station-detail" role="status" hidden></p>

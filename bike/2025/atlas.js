@@ -55,26 +55,31 @@
     return content;
   }
 
-  function seasonPopup(season, trip) {
-    const { origin, destination, count, meanMinutes, durationCount, straightMeters } = trip;
+  function routePopup(caption, route, season) {
     const content = document.createElement("div");
-    content.className = "season-popup";
-    content.append(text("p", `${season.label} · ${origin.group} → ${destination.group}`, "season-popup-period"),
-      text("strong", `${origin.name} → ${destination.name}`, "season-popup-stations"),
-      text("p", `대여 · ${origin.number} · ${origin.district} · ${origin.zones.join(" / ")}`, "season-popup-zone"),
-      text("p", `반납 · ${destination.number} · ${destination.district} · ${destination.zones.join(" / ")}`, "season-popup-zone"));
+    content.className = "route-popup";
+    content.append(text("p", caption, "route-popup-period"),
+      text("strong", `${route.origin} → ${route.destination}`, "route-popup-stations"));
     const stats = document.createElement("dl");
-    for (const [label, value] of [
-      ["계절 이용 건수", `${fmt.format(count)}건`],
-      ["하루 평균", `${decimal.format(count / season.days)}건`],
-      ["평균 이용시간", meanMinutes === null ? "자료 없음" : `${decimal.format(meanMinutes)}분`],
-      ["대여소 간 직선거리", `${fmt.format(straightMeters)}m`],
-    ]) stats.append(text("dt", label), text("dd", value));
-    content.append(stats);
-    if (durationCount > 0 && durationCount < count) {
-      content.append(text("p", `평균 이용시간은 기록이 있는 ${fmt.format(durationCount)}건 기준`, "season-popup-zone"));
+    const distance = text("dd", "불러오는 중", "route-popup-distance");
+    distance.setAttribute("aria-live", "polite");
+    stats.append(text("dt", "추정 주행거리"), distance,
+      text("dt", season ? "계절 이용 건수" : "이용 건수"), text("dd", `${fmt.format(route.count)}건`));
+    if (season) {
+      const { origin, destination, meanMinutes } = route.trip;
+      content.append(
+        text("p", `대여 · ${origin.number} · ${origin.district} · ${origin.zones.join(" / ")}`, "route-popup-note"),
+        text("p", `반납 · ${destination.number} · ${destination.district} · ${destination.zones.join(" / ")}`, "route-popup-note"));
+      stats.append(text("dt", "하루 평균"), text("dd", `${decimal.format(route.count / season.days)}건`),
+        text("dt", "평균 이용시간"), text("dd", meanMinutes === null ? "자료 없음" : `${decimal.format(meanMinutes)}분`));
     }
-    return content;
+    content.append(stats);
+    if (season && route.trip.durationCount > 0 && route.trip.durationCount < route.count) {
+      content.append(text("p", `평균 이용시간은 기록이 있는 ${fmt.format(route.trip.durationCount)}건 기준`, "route-popup-note"));
+    }
+    const status = text("p", "", "route-popup-note");
+    content.append(status);
+    return { content, distance, status };
   }
 
   function createMap(atlas, od, image) {
@@ -94,17 +99,22 @@
     const day = element("atlas-day");
     const period = element("bike-period");
     const seasonPanel = element("atlas-seasonal");
+    let cyclingRequest;
+    let routeZoomed = false;
     let seasonalRequest;
     let showSeason;
     const selection = () => od.months[period.value] ?? od;
     const stationRecords = atlas.stations.map(([number,name,district,lat,lon,group,names,departures,returns,months]) =>
       ({number,name,district,lat,lon,group,names,departures,returns,months}));
     let maxDepartures = 1;
-    const boundsFit = () => map.fitBounds(bounds, { padding: cityPadding, animate: false });
+    const boundsFit = () => {
+      routeZoomed = false;
+      map.fitBounds(bounds, { padding: cityPadding, animate: false });
+    };
 
     L.imageOverlay(image.src, bounds, { interactive: false, alt: "서울 용도지역과 도로·수면 지도" }).addTo(map);
     map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution("브이월드 · 서울특별시 · © OpenStreetMap contributors");
+    map.attributionControl.addAttribution('브이월드 · 서울특별시 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
     L.control.zoom({position:"bottomright"}).addTo(map);
     L.control.scale({position:"bottomleft",imperial:false,maxWidth:115}).addTo(map);
     boundsFit();
@@ -159,46 +169,106 @@
       }
     }
 
-    function drawRoutes(routes, { list, color, dailyMax, days, popupContent }) {
+    function drawRoutes(routes, { list, color, dailyMax, season, caption }) {
       routeLayer.clearLayers();
+      if (routeZoomed) boundsFit();
       list.replaceChildren();
       if (!routes.length) return;
 
-      const paths = routes.map(({ from, to }) => [from, to].map(([lon, lat]) => L.latLng(lat, lon)));
+      const days = season?.days;
+      const latLng = ([lon, lat]) => L.latLng(lat, lon);
+      const paths = routes.map(({ from, to }) => [latLng(from), latLng(to)]);
       const weight = (route) => dailyMax ? 1.6 + 3.6 * Math.sqrt(route.count / days / dailyMax) : 2;
       const lines = [];
       const highlight = L.layerGroup().addTo(routeLayer);
       const rows = [];
-      function select(index, { reveal = false, inspect = false, location } = {}) {
+
+      function select(index, roadPath) {
         highlight.clearLayers();
-        const focused = routes[index];
-        const points = paths[index];
+        const [start, end] = paths[index];
+        const points = roadPath ?? paths[index];
         lines.forEach((line, i) => {
           const selected = i === index;
-          line.setStyle({ opacity: selected ? 1 : (dailyMax ? .62 : .37), weight: weight(routes[i]) + (selected ? 2 : 0) });
+          line.setLatLngs(selected ? points : paths[i]);
+          line.setStyle({
+            opacity: selected ? 1 : roadPath ? .26 : dailyMax ? .62 : .37,
+            weight: selected && roadPath ? 5 : weight(routes[i]) + (selected ? 2 : 0),
+            dashArray: null,
+          });
           rows[i].setAttribute("aria-pressed", String(selected));
         });
+        if (roadPath) {
+          L.polyline(roadPath, { color: "#0a0d16", weight: 8, interactive: false, renderer: routeRenderer }).addTo(highlight);
+          L.polyline([[start, points[0]], [points.at(-1), end]], {
+            color, weight: 2, opacity: .9, dashArray: "3 4", interactive: false, renderer: routeRenderer,
+          }).addTo(highlight);
+        }
         lines[index].bringToFront();
-        L.circleMarker(points[0], { radius: 5, color, weight: 2, fillColor: "#0d1019",
+        L.circleMarker(start, { radius: 5, color, weight: 2, fillColor: "#0d1019",
           fillOpacity: 1, interactive: false, renderer: routeRenderer }).addTo(highlight);
-        const origin = map.project(points[0], 0);
-        const destination = map.project(points[1], 0);
+        if (roadPath) L.circleMarker(end, { radius: 4, color, weight: 1.5, fillColor: "#0d1019",
+          fillOpacity: 1, interactive: false, renderer: routeRenderer }).addTo(highlight);
+        const origin = map.project(points.at(-2), 0);
+        const destination = map.project(points.at(-1), 0);
         const angle = Math.atan2(destination.y - origin.y, destination.x - origin.x) * 180 / Math.PI;
         const arrow = document.createElement("span");
         arrow.className = "flow-arrow";
         arrow.style.setProperty("--arrow-color", color);
         arrow.style.transform = `rotate(${angle}deg)`;
         const icon = L.divIcon({ html: arrow, className: "", iconSize: [11, 10], iconAnchor: [11, 5] });
-        L.marker(points[1], { icon, interactive: false, keyboard: false }).addTo(highlight);
-        const routeBounds = L.latLngBounds(points);
-        if (reveal && !map.getBounds().contains(routeBounds)) {
+        L.marker(points.at(-1), { icon, interactive: false, keyboard: false }).addTo(highlight);
+      }
+
+      async function inspect(index, location) {
+        const route = routes[index];
+        const routeBounds = L.latLngBounds(paths[index]);
+        select(index);
+        lines[index].closeTooltip();
+        const { content, distance, status } = routePopup(caption, route, season);
+        if (!location && !map.getBounds().contains(routeBounds)) {
           map.fitBounds(routeBounds, { padding: [48, 48], maxZoom: 13.25, animate: false });
+          routeZoomed = true;
         }
-        if (inspect && popupContent) {
-          L.popup({ maxWidth: Math.min(280, map.getSize().x - 62), autoPanPadding: [14, 14] })
-            .setLatLng(location ?? routeBounds.getCenter()).setContent(popupContent(focused)).openOn(map);
-          if (reveal && window.matchMedia("(max-width: 740px)").matches) {
-            mapNode.scrollIntoView({ block: "nearest" });
+        const popup = L.popup({
+          maxWidth: Math.min(280, map.getSize().x - 62),
+          autoPanPaddingTopLeft: [14, 58], autoPanPaddingBottomRight: [14, 14],
+        })
+          .setLatLng(location ?? routeBounds.getCenter()).setContent(content).openOn(map);
+        if (!location && window.matchMedia("(max-width: 740px)").matches) {
+          mapNode.scrollIntoView({ block: "nearest" });
+        }
+
+        try {
+          cyclingRequest ??= readJSON("cycling-routes.json").catch((error) => {
+            cyclingRequest = undefined;
+            throw error;
+          });
+          const data = await cyclingRequest;
+          if (!map.hasLayer(popup)) return;
+          const key = [...route.from, ...route.to].map((value) => value.toFixed(6)).join(",");
+          const estimate = data.routes[key];
+          if (estimate) {
+            const roadPath = estimate.coordinates.map(latLng);
+            select(index, roadPath);
+            distance.textContent = `${fmt.format(estimate.metres)}m`;
+            const [startSnap, endSnap] = estimate.snapMetres;
+            status.textContent = `OSM ${data.snapshot.slice(0, 10)} 기준 추정. 출발 ${fmt.format(startSnap)}m와 도착 ${fmt.format(endSnap)}m의 점선 연결 구간은 거리에서 제외했습니다.`;
+            routeBounds.extend(L.latLngBounds(roadPath));
+            map.fitBounds(routeBounds, { padding: [45, 58], maxZoom: 15, animate: false });
+            routeZoomed = true;
+            popup.setLatLng(roadPath.at(-1));
+          } else {
+            highlight.clearLayers();
+            lines[index].setStyle({ opacity: .42, dashArray: "4 5" });
+            distance.textContent = "연결 미확인";
+            status.textContent = "두 대여소를 잇는 자전거 경로가 확인되지 않았습니다.";
+          }
+          popup.update();
+        } catch {
+          if (map.hasLayer(popup)) {
+            distance.textContent = "불러오기 실패";
+            status.textContent = "이동선을 다시 누르면 경로를 불러옵니다.";
+            popup.update();
           }
         }
       }
@@ -207,13 +277,13 @@
         const amount = days ? `${decimal.format(route.count / days)}건/일` : `${fmt.format(route.count)}건`;
         const line = L.polyline(paths[index], { color, weight: weight(route), renderer: routeRenderer }).addTo(routeLayer);
         line.bindTooltip(text("span", `${label} · ${amount}`));
-        line.on("click", (event) => select(index, { inspect: true, location: event.latlng }));
+        line.on("click", (event) => inspect(index, event.latlng));
         lines.push(line);
         const item = document.createElement("li");
         const button = text("button", "");
         button.type = "button";
         button.append(text("span", label), text("b", amount));
-        button.addEventListener("click", () => select(index, { reveal: true, inspect: true }));
+        button.addEventListener("click", () => inspect(index));
         item.append(button);
         list.append(item);
         rows.push(button);
@@ -225,9 +295,9 @@
       const mode = flows[currentMode];
       const routes = selection().flows[day.value + currentMode] ?? [];
       modeHelp.textContent = routes.length
-        ? `${mode.hours} · 상위 ${routes.length}개 대여·반납 대여소 조합. 선은 두 대여소를 연결한 직선입니다.`
+        ? `${mode.hours} · 이동선을 누르면 추정 자전거 경로와 거리가 표시됩니다.`
         : "이 조건에서 표시할 이동이 없습니다.";
-      drawRoutes(routes, { color: mode.color, list: element("atlas-flow-list") });
+      drawRoutes(routes, { color: mode.color, list: element("atlas-flow-list"), caption: `${mode.title} · ${mode.hours}` });
     }
 
     function seasonalControls({ groups, seasons, routeLimit }) {
@@ -272,8 +342,8 @@
         drawRoutes(cell.routes.map((trip) => ({
           from: [trip.origin.lon, trip.origin.lat], to: [trip.destination.lon, trip.destination.lat],
           origin: trip.origin.name, destination: trip.destination.name, count: trip.count, trip,
-        })), { list, color: zones[start].fill, days: season.days, dailyMax: routeMax,
-          popupContent: (route) => seasonPopup(season, route.trip) });
+        })), { list, color: zones[start].fill, season, dailyMax: routeMax,
+          caption: `${season.label} · ${start} → ${end}` });
       }
 
       function updateSeason() {
@@ -351,6 +421,7 @@
     function setMode(mode) {
       currentMode = mode;
       map.closePopup();
+      if (routeZoomed) boundsFit();
       stationLayer.clearLayers();
       routeLayer.clearLayers();
       routeRenderer.remove();

@@ -61,6 +61,7 @@ h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 
 .map-shell .leaflet-control-attribution a { color: #b0b9cd; }
 .map-shell .leaflet-control-scale-line { background: #0a0c12d4; color: #f2f1f7; border-color: #c2cad6; text-shadow: none; }
 .district-name { color: #e1deef; font-size: 10px; font-weight: 700; pointer-events: none; text-align: center; text-shadow: 0 1px 2px #05060a, 0 0 4px #05060a, 0 0 8px #05060a; }
+.flow-arrow { display: block; width: 0; height: 0; border: 5px solid transparent; border-left: 11px solid var(--arrow-color); transform-origin: 11px 5px; }
 .map-shell .leaflet-tooltip { color: #f1eff8; background: #131723; border: 1px solid #384054; box-shadow: 0 2px 10px #03050abd; padding: 6px 9px; }
 .map-shell .leaflet-tooltip::before { display: none; }
 .map-shell .leaflet-popup-content-wrapper, .map-shell .leaflet-popup-tip { color: #f3effe; background: #171b28; }
@@ -77,6 +78,8 @@ h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 
 .zone-mark { border: 1px solid var(--cyan); background: linear-gradient(135deg,#34c5c2 50%,#f56ab8 50%); border-radius: 3px; }
 .station-mark { border: 2px solid var(--cyan); border-radius: 50%; }
 .atlas-modes .pm-mark { color: var(--pink); }
+.atlas-modes [data-mode="seasonal"] { grid-column: 1/-1; }
+.season-mark { border: 1px solid var(--cyan); border-radius: 50%; background: conic-gradient(var(--cyan) 0 25%, #222738 25% 50%, var(--pink) 50% 75%, #222738 75%); }
 .map-details { border-top: 1px solid var(--line); flex: 1 1 0; overflow: auto; scrollbar-color: #353b50 transparent; }
 .map-details h3 { font-size: .89rem; margin: 0 0 5px; }
 .map-details p { font-size: .78rem; }
@@ -86,13 +89,49 @@ h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 
 .legend-list li b { margin-inline-start: auto; color: var(--muted); font-size: .74rem; font-weight: 550; }
 .atlas-side-bottom { border-top: 1px solid var(--line); font-size: .8rem; }
 .atlas-side-bottom a { display: flex; justify-content: space-between; color: var(--cyan); }
+.atlas-side.is-seasonal .atlas-side-bottom { display: none; }
+.atlas-side.is-seasonal .atlas-side-top { padding-block: 13px; }
+.atlas-side.is-seasonal .map-details { padding-block-start: 12px; }
 .map-day { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-block: 13px 9px; font-size: .77rem; color: var(--muted); }
 select { border: 1px solid #383e51; background: #171a26; border-radius: 7px; padding: 5px 9px; }
-#atlas-flow-list { padding: 0; list-style: none; margin: 7px 0 0; display: grid; gap: 3px; }
-#atlas-flow-list button { display: flex; justify-content: space-between; width: 100%; gap: 5px; text-align: left; background: transparent; border: 1px solid transparent; padding: 5px; border-radius: 6px; font-size: .72rem; }
-#atlas-flow-list button[aria-pressed="true"], #atlas-flow-list button:hover { background: #242939; border-color: #3b465b; }
-#atlas-flow-list b { color: var(--cyan); flex: none; white-space: nowrap; }
+.route-list { padding: 0; list-style: none; margin: 7px 0 0; display: grid; gap: 3px; }
+.route-list button { display: flex; justify-content: space-between; width: 100%; gap: 5px; text-align: left; background: transparent; border: 1px solid transparent; padding: 5px; border-radius: 6px; font-size: .72rem; }
+.route-list button[aria-pressed="true"], .route-list button:hover { background: #242939; border-color: #3b465b; }
+.route-list b { color: var(--cyan); flex: none; white-space: nowrap; }
 #station-detail { border-top: 1px solid var(--line); padding-top: 11px; margin-top: 16px; color: var(--muted); }
+
+.season-picker { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; margin-top: 10px; }
+.season-picker button { min-height: 32px; border: 1px solid var(--line); border-radius: 6px; background: #151925; font-size: .78rem; }
+.season-picker button:hover, .season-picker button[aria-pressed="true"] { background: #233845; border-color: #497780; color: #d6fcfb; }
+.map-details .season-coverage { margin-top: 7px; font-size: .72rem; }
+.season-matrix-label { display: flex; justify-content: space-between; margin: 9px 0 4px; color: var(--muted); font-size: .7rem; }
+.season-matrix { table-layout: fixed; }
+.season-matrix th, .season-matrix td { padding: 2px 3px; text-align: center; border: 0; }
+.season-matrix th { color: var(--muted); font-weight: 550; font-size: .71rem; }
+.season-matrix thead th { background: transparent; }
+.season-matrix thead th:first-child, .season-matrix tbody th { width: 29px; text-align: left; }
+.season-matrix button { display: block; width: 100%; min-height: 30px; padding: 2px 0; border-radius: 4px;
+  border: 1px solid #343e51; color: var(--text); background: color-mix(in srgb, var(--cyan) var(--cell-tone), #161c2b);
+  font-size: .74rem; font-weight: 630; }
+.season-matrix button:hover, .season-matrix button[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 1px #60e1e247; }
+.season-pair { display: grid; gap: 2px; margin-top: 10px; padding: 9px 11px; border: 1px solid #354254; border-radius: 7px; background: #172331; }
+.season-pair strong { color: #d6fcfb; font-size: .86rem; }
+.season-pair span { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.season-compare, .season-method { font-size: .75rem; color: var(--muted); margin-top: 10px; }
+.season-compare summary, .season-method summary { cursor: pointer; }
+.season-compare ul { padding: 0; margin: 7px 0 0; list-style: none; display: grid; gap: 4px; }
+.season-compare li { display: grid; grid-template-columns: 18px minmax(30px,1fr) auto; gap: 8px; align-items: center; }
+.season-compare li b { font-size: .7rem; font-variant-numeric: tabular-nums; }
+.season-bar { display: block; width: 100%; height: 5px; border-radius: 5px; background: #242c3d; }
+.season-bar i { display: block; height: 100%; border-radius: inherit; background: #388fa0; }
+.season-compare li[aria-current="true"] .season-bar i { background: var(--cyan); }
+.season-routes-title { margin: 13px 0 1px; font-size: .8rem; }
+.season-method p { margin-top: 4px; }
+.season-popup .season-popup-period { color: var(--cyan); font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+.season-popup .season-popup-stations { color: #f3effe; margin: 0 0 4px; }
+.season-popup .season-popup-zone { color: #b5c3d7; font-size: 11px; }
+.season-popup dl { display: grid; grid-template-columns: auto auto; gap: 3px 12px; padding-top: 7px; margin: 7px 0 0; border-top: 1px solid var(--line); }
+.season-popup dl dd { margin: 0; font-size: 12px; text-align: right; letter-spacing: normal; }
 
 .analysis-page { margin-top: 55px; }
 .analysis-header { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 15px; }
@@ -145,6 +184,7 @@ footer a { text-decoration: underline; text-underline-offset: 2px; }
   .atlas-modes button { justify-content: center; padding-inline: 3px; gap: 5px; font-size: .73rem; }
   .atlas-side-bottom { display: none; }
   .map-details { flex: 0 1 auto; max-height: 278px; }
+  .atlas-side.is-seasonal .map-details { max-height: none; }
   .legend-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 16px; }
   .analysis-page { margin-top: 34px; }
   .panel { padding: 12px; }

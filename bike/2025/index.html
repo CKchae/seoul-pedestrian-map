@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0d13">
-<meta name="description" content="서울 따릉이 대여소, 용도지역, 시간대별 대여·반납 이동을 살펴보는 지도">
+<meta name="description" content="서울 따릉이 대여소, 용도지역, 계절·시간대별 대여와 반납 흐름을 살펴보는 지도">
 <title>서울 따릉이 이동 지도</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=seasonal-1">
 <script defer src="../vendor/leaflet.js"></script>
-<script defer src="atlas.js"></script>
+<script defer src="atlas.js?v=seasonal-1"></script>
 <script defer src="dashboard.js"></script>
 <script defer src="zoning.js"></script>
 </head>
@@ -19,6 +19,7 @@
     <a class="brand" href="./" aria-label="서울 따릉이 이동 지도 처음으로"><i aria-hidden="true"></i> 서울 따릉이</a>
     <nav aria-label="페이지 탐색">
       <a href="#atlas">지도</a>
+      <a href="#seasonal">계절별 이동</a>
       <a href="#analysis">이용 분석</a>
     </nav>
   </div>
@@ -29,9 +30,9 @@
       <div>
         <p class="date"><span aria-hidden="true"></span> 서울 · 2025년 1–12월</p>
         <h1 id="atlas-title">서울 따릉이 이동 지도</h1>
-        <p class="lede">용도지역, 대여소, 출퇴근 시간대의 이동을 살펴보세요.</p>
+        <p class="lede">용도지역, 대여소, 계절과 시간대에 따른 이동을 살펴보세요.</p>
       </div>
-      <label class="analysis-period">분석 기간
+      <label class="analysis-period">연간·월별 분석 기간
         <select id="bike-period">
           <option value="">2025년 전체</option>
           <option value="2025-01">1월</option>
@@ -64,6 +65,7 @@
             <button type="button" data-mode="stations" aria-pressed="false" disabled><i class="station-mark" aria-hidden="true"></i>대여 건수</button>
             <button type="button" data-mode="am" aria-pressed="false" disabled><i class="flow-mark" aria-hidden="true">↗</i>오전 이동</button>
             <button type="button" data-mode="pm" aria-pressed="false" disabled><i class="flow-mark pm-mark" aria-hidden="true">↙</i>저녁 이동</button>
+            <button type="button" data-mode="seasonal" aria-pressed="false" disabled><i class="season-mark" aria-hidden="true"></i>계절별 이동</button>
           </div>
         </div>
 
@@ -73,7 +75,26 @@
           <ul class="legend-list" id="atlas-legend"></ul>
           <div id="atlas-flow" hidden>
             <label class="map-day">요일 <select id="atlas-day"><option value="work">평일</option><option value="rest">주말·공휴일</option></select></label>
-            <ol id="atlas-flow-list" aria-label="주요 대여소 간 이동"></ol>
+            <ol id="atlas-flow-list" class="route-list" aria-label="주요 대여소 간 이동"></ol>
+          </div>
+          <div id="atlas-seasonal" hidden>
+            <div id="season-picker" class="season-picker" role="group" aria-label="계절 선택"></div>
+            <p id="season-coverage" class="season-coverage muted"></p>
+            <div class="season-matrix-label"><span>출발 ↓ · 도착 →</span><span>건/일</span></div>
+            <table id="season-matrix" class="season-matrix" aria-label="용도지역 간 하루 평균 이동"></table>
+            <div class="season-pair" id="season-pair" role="status" aria-live="polite"></div>
+            <details class="season-compare">
+              <summary>이 조합의 계절별 비교</summary>
+              <ul id="season-comparison" aria-label="계절별 하루 평균 이동"></ul>
+            </details>
+            <h4 class="season-routes-title" id="season-routes-title">주요 대여소 간 이동</h4>
+            <p class="muted" id="season-route-help">대여소를 잇는 직선이나 목록을 누르면 상세가 열립니다.</p>
+            <ol id="season-flow-list" class="route-list" aria-label="선택한 계절과 용도지역의 주요 이동"></ol>
+            <details class="season-method">
+              <summary>집계 기준</summary>
+              <p>출발·도착 대여소가 각각 주거·상업·공업·녹지로 분류된 대여를 집계했습니다. 서로 다른 대여소 간 이동을 계절의 전체 일수로 나눴습니다.</p>
+              <p id="season-method-limit"></p>
+            </details>
           </div>
           <p id="station-detail" role="status" hidden></p>
         </section>

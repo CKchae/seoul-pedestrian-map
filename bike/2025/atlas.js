@@ -3,7 +3,8 @@
 (() => {
   const element = (id) => document.getElementById(id);
   const modeButtons = [...document.querySelectorAll("[data-mode]")];
-  const fmt = new Intl.NumberFormat("ko-KR");
+  const fmt = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
+  const decimal = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
   const zones = {
     주거: { fill: "#37cbce", chip: "#277d89" },
     상업: { fill: "#fb61b5", chip: "#c24792" },
@@ -54,6 +55,28 @@
     return content;
   }
 
+  function seasonPopup(season, trip) {
+    const { origin, destination, count, meanMinutes, durationCount, straightMeters } = trip;
+    const content = document.createElement("div");
+    content.className = "season-popup";
+    content.append(text("p", `${season.label} · ${origin.group} → ${destination.group}`, "season-popup-period"),
+      text("strong", `${origin.name} → ${destination.name}`, "season-popup-stations"),
+      text("p", `대여 · ${origin.number} · ${origin.district} · ${origin.zones.join(" / ")}`, "season-popup-zone"),
+      text("p", `반납 · ${destination.number} · ${destination.district} · ${destination.zones.join(" / ")}`, "season-popup-zone"));
+    const stats = document.createElement("dl");
+    for (const [label, value] of [
+      ["계절 이용 건수", `${fmt.format(count)}건`],
+      ["하루 평균", `${decimal.format(count / season.days)}건`],
+      ["평균 이용시간", meanMinutes === null ? "자료 없음" : `${decimal.format(meanMinutes)}분`],
+      ["대여소 간 직선거리", `${fmt.format(straightMeters)}m`],
+    ]) stats.append(text("dt", label), text("dd", value));
+    content.append(stats);
+    if (durationCount > 0 && durationCount < count) {
+      content.append(text("p", `평균 이용시간은 기록이 있는 ${fmt.format(durationCount)}건 기준`, "season-popup-zone"));
+    }
+    return content;
+  }
+
   function createMap(atlas, od, image) {
     const map = L.map("atlas-map", { zoomControl: false, preferCanvas: true, scrollWheelZoom: false,
       minZoom: 9, maxZoom: 15, zoomSnap: .25, zoomDelta: .5, attributionControl: true });
@@ -63,12 +86,16 @@
     const stationLayer = L.layerGroup().addTo(map);
     const labelLayer = L.layerGroup().addTo(map);
     const routeLayer = L.layerGroup().addTo(map);
+    const routeRenderer = L.canvas({ padding: .3, tolerance: 6 });
     const reset = element("atlas-reset");
     const modeHelp = element("map-mode-help");
     const title = element("map-details-title");
     const stationDetail = element("station-detail");
     const day = element("atlas-day");
     const period = element("bike-period");
+    const seasonPanel = element("atlas-seasonal");
+    let seasonalRequest;
+    let showSeason;
     const selection = () => od.months[period.value] ?? od;
     const stationRecords = atlas.stations.map(([number,name,district,lat,lon,group,names,departures,returns,months]) =>
       ({number,name,district,lat,lon,group,names,departures,returns,months}));
@@ -132,58 +159,193 @@
       }
     }
 
-    function renderFlow() {
+    function drawRoutes(routes, { list, color, dailyMax, days, popupContent }) {
       routeLayer.clearLayers();
-      const mode = flows[currentMode];
-      const routes = selection().flows[day.value+currentMode] ?? [];
-      const list = element("atlas-flow-list");
       list.replaceChildren();
-      if (!routes.length) {
-        modeHelp.textContent = "이 조건에서 표시할 이동이 없습니다.";
-        return;
-      }
-      modeHelp.textContent = `${mode.hours} · 상위 ${routes.length}개 대여·반납 대여소 조합. 선은 두 대여소를 연결한 직선입니다.`;
+      if (!routes.length) return;
+
+      const paths = routes.map(({ from, to }) => [from, to].map(([lon, lat]) => L.latLng(lat, lon)));
+      const weight = (route) => dailyMax ? 1.6 + 3.6 * Math.sqrt(route.count / days / dailyMax) : 2;
       const lines = [];
       const highlight = L.layerGroup().addTo(routeLayer);
       const rows = [];
-      function select(index, reveal) {
+      function select(index, { reveal = false, inspect = false, location } = {}) {
         highlight.clearLayers();
         const focused = routes[index];
-        const points = [focused.from,focused.to].map(([lon,lat])=>L.latLng(lat,lon));
-        lines.forEach((line,i) => {
-          line.setStyle({opacity:i===index ? .95 : .37,weight:i===index?4:2});
-          rows[i].setAttribute("aria-pressed",String(i===index));
+        const points = paths[index];
+        lines.forEach((line, i) => {
+          const selected = i === index;
+          line.setStyle({ opacity: selected ? 1 : (dailyMax ? .62 : .37), weight: weight(routes[i]) + (selected ? 2 : 0) });
+          rows[i].setAttribute("aria-pressed", String(selected));
         });
         lines[index].bringToFront();
-        L.circleMarker(points[0],{radius:5,color:mode.color,weight:2,fillColor:"#0d1019",
-          fillOpacity:1,interactive:false}).addTo(highlight);
-        const origin = map.project(points[0],0);
-        const destination = map.project(points[1],0);
-        const angle = Math.atan2(destination.y-origin.y,destination.x-origin.x)*180/Math.PI;
+        L.circleMarker(points[0], { radius: 5, color, weight: 2, fillColor: "#0d1019",
+          fillOpacity: 1, interactive: false, renderer: routeRenderer }).addTo(highlight);
+        const origin = map.project(points[0], 0);
+        const destination = map.project(points[1], 0);
+        const angle = Math.atan2(destination.y - origin.y, destination.x - origin.x) * 180 / Math.PI;
         const arrow = document.createElement("span");
-        arrow.style.cssText = `display:block;width:0;height:0;border:7px solid transparent;border-left:12px solid ${mode.color};transform:rotate(${angle}deg)`;
-        const icon = L.divIcon({html:arrow,className:"",iconSize:[19,14],iconAnchor:[18,7]});
-        L.marker(points[1],{icon,interactive:false,keyboard:false}).addTo(highlight);
-        if (reveal && !map.getBounds().contains(L.latLngBounds(points))) {
-          map.fitBounds(points,{padding:[56,56],maxZoom:13.25,animate:false});
+        arrow.className = "flow-arrow";
+        arrow.style.setProperty("--arrow-color", color);
+        arrow.style.transform = `rotate(${angle}deg)`;
+        const icon = L.divIcon({ html: arrow, className: "", iconSize: [11, 10], iconAnchor: [11, 5] });
+        L.marker(points[1], { icon, interactive: false, keyboard: false }).addTo(highlight);
+        const routeBounds = L.latLngBounds(points);
+        if (reveal && !map.getBounds().contains(routeBounds)) {
+          map.fitBounds(routeBounds, { padding: [48, 48], maxZoom: 13.25, animate: false });
+        }
+        if (inspect && popupContent) {
+          L.popup({ maxWidth: Math.min(280, map.getSize().x - 62), autoPanPadding: [14, 14] })
+            .setLatLng(location ?? routeBounds.getCenter()).setContent(popupContent(focused)).openOn(map);
+          if (reveal && window.matchMedia("(max-width: 740px)").matches) {
+            mapNode.scrollIntoView({ block: "nearest" });
+          }
         }
       }
-      routes.forEach((route,index) => {
-        const points = [route.from,route.to].map(([lon,lat])=>[lat,lon]);
-        const line = L.polyline(points,{color:mode.color,opacity:.37,weight:2}).addTo(routeLayer);
-        line.bindTooltip(text("span",`${route.origin} → ${route.destination} · ${fmt.format(route.count)}건`));
-        line.on("click",()=>select(index,false));
+      routes.forEach((route, index) => {
+        const label = `${route.origin} → ${route.destination}`;
+        const amount = days ? `${decimal.format(route.count / days)}건/일` : `${fmt.format(route.count)}건`;
+        const line = L.polyline(paths[index], { color, weight: weight(route), renderer: routeRenderer }).addTo(routeLayer);
+        line.bindTooltip(text("span", `${label} · ${amount}`));
+        line.on("click", (event) => select(index, { inspect: true, location: event.latlng }));
         lines.push(line);
         const item = document.createElement("li");
-        const button = document.createElement("button");
-        button.type="button";
-        button.append(text("span",`${route.origin} → ${route.destination}`),text("b",`${fmt.format(route.count)}건`));
-        button.addEventListener("click",()=>select(index,true));
+        const button = text("button", "");
+        button.type = "button";
+        button.append(text("span", label), text("b", amount));
+        button.addEventListener("click", () => select(index, { reveal: true, inspect: true }));
         item.append(button);
         list.append(item);
         rows.push(button);
       });
-      select(0,false);
+      select(0);
+    }
+
+    function renderFlow() {
+      const mode = flows[currentMode];
+      const routes = selection().flows[day.value + currentMode] ?? [];
+      modeHelp.textContent = routes.length
+        ? `${mode.hours} · 상위 ${routes.length}개 대여·반납 대여소 조합. 선은 두 대여소를 연결한 직선입니다.`
+        : "이 조건에서 표시할 이동이 없습니다.";
+      drawRoutes(routes, { color: mode.color, list: element("atlas-flow-list") });
+    }
+
+    function seasonalControls({ groups, seasons, routeLimit }) {
+      const picker = element("season-picker");
+      const matrix = element("season-matrix");
+      const list = element("season-flow-list");
+      const compare = element("season-comparison");
+      const n = groups.length;
+      const dailyMax = Math.max(1, ...seasons.flatMap((s) => s.cells.map((c) => c.count / s.days)));
+      const routeMax = Math.max(1, ...seasons.flatMap((s) =>
+        s.cells.flatMap((c) => c.routes.map((r) => r.count / s.days))));
+      let season = seasons[0];
+      let chosenCell;
+
+      function showPair(index) {
+        const start = groups[Math.floor(index / n)];
+        const end = groups[index % n];
+        const cell = season.cells[index];
+        map.closePopup();
+        for (const button of matrix.querySelectorAll("button")) {
+          button.setAttribute("aria-pressed", String(Number(button.dataset.cell) === index));
+        }
+        element("season-pair").replaceChildren(text("strong", `${start} → ${end}`),
+          text("span", `하루 평균 ${decimal.format(cell.count / season.days)}건 · 계절 합계 ${fmt.format(cell.count)}건`));
+        const averages = seasons.map((s) => s.cells[index].count / s.days);
+        const peak = Math.max(1, ...averages);
+        compare.replaceChildren(...seasons.map((s, i) => {
+          const row = text("li", "");
+          const bar = text("span", "", "season-bar");
+          const fill = text("i", "");
+          fill.style.width = `${100 * averages[i] / peak}%`;
+          bar.setAttribute("aria-hidden", "true");
+          bar.append(fill);
+          if (s === season) row.setAttribute("aria-current", "true");
+          row.append(text("span", s.label), bar, text("b", `${decimal.format(averages[i])}건/일`));
+          return row;
+        }));
+        element("season-routes-title").textContent = cell.routes.length
+          ? `주요 대여소 간 이동 ${cell.routes.length}개`
+          : "표시할 대여소 간 이동이 없습니다";
+        element("season-route-help").hidden = !cell.routes.length;
+        drawRoutes(cell.routes.map((trip) => ({
+          from: [trip.origin.lon, trip.origin.lat], to: [trip.destination.lon, trip.destination.lat],
+          origin: trip.origin.name, destination: trip.destination.name, count: trip.count, trip,
+        })), { list, color: zones[start].fill, days: season.days, dailyMax: routeMax,
+          popupContent: (route) => seasonPopup(season, route.trip) });
+      }
+
+      function updateSeason() {
+        for (const button of picker.children) button.setAttribute("aria-pressed", String(button.dataset.season === season.id));
+        const months = season.id === "winter" ? season.months.join("·") : `${season.months[0]}–${season.months.at(-1)}`;
+        element("season-coverage").textContent = `${season.label} ${months}월 · ${season.days}일`;
+        const header = text("thead", "");
+        const columnRow = text("tr", "");
+        columnRow.append(text("th", ""));
+        for (const group of groups) {
+          const column = text("th", group);
+          column.scope = "col";
+          columnRow.append(column);
+        }
+        header.append(columnRow);
+        const body = text("tbody", "");
+        let busiest = 1;
+        for (const [i, start] of groups.entries()) {
+          const row = text("tr", "");
+          const rowHeader = text("th", start);
+          rowHeader.scope = "row";
+          row.append(rowHeader);
+          for (const [j, end] of groups.entries()) {
+            const index = i * n + j;
+            const count = season.cells[index].count;
+            if (i !== j && count > season.cells[busiest].count) busiest = index;
+            const average = count / season.days;
+            const td = text("td", "");
+            const button = text("button", fmt.format(average));
+            button.type = "button";
+            button.dataset.cell = index;
+            button.style.setProperty("--cell-tone", `${6 + 38 * Math.sqrt(average / dailyMax)}%`);
+            button.setAttribute("aria-label", `출발 ${start} · 도착 ${end} · 하루 평균 ${decimal.format(average)}건`);
+            button.addEventListener("click", () => { chosenCell = index; showPair(index); });
+            td.append(button);
+            row.append(td);
+          }
+          body.append(row);
+        }
+        matrix.replaceChildren(header, body);
+        showPair(chosenCell ?? busiest);
+      }
+
+      picker.replaceChildren(...seasons.map((s) => {
+        const button = text("button", s.label);
+        button.type = "button";
+        button.dataset.season = s.id;
+        button.addEventListener("click", () => { season = s; updateSeason(); });
+        return button;
+      }));
+      element("season-method-limit").textContent = `지도에는 조합별 상위 ${routeLimit}개까지 표시합니다.`;
+      return updateSeason;
+    }
+
+    async function renderSeasonal() {
+      if (!showSeason) modeHelp.textContent = "계절별 이동을 불러오는 중입니다.";
+      try {
+        seasonalRequest ??= readJSON("seasonal.json").catch((error) => {
+          seasonalRequest = undefined;
+          throw error;
+        });
+        const data = await seasonalRequest;
+        if (currentMode !== "seasonal") return;
+        showSeason ??= seasonalControls(data);
+        modeHelp.textContent = "밝은 칸일수록 하루 평균 이동이 많습니다. 칸을 누르면 주요 이동선이 표시됩니다.";
+        seasonPanel.hidden = false;
+        showSeason();
+      } catch {
+        if (currentMode === "seasonal") {
+          modeHelp.textContent = "계절별 이동을 불러오지 못했습니다. 계절별 이동 버튼을 다시 눌러 주세요.";
+        }
+      }
     }
 
     function setMode(mode) {
@@ -191,12 +353,20 @@
       map.closePopup();
       stationLayer.clearLayers();
       routeLayer.clearLayers();
+      routeRenderer.remove();
       stationMarkers = [];
       stationDetail.hidden = true;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
       mapNode.classList.toggle("atlas-dim",mode!=="zones");
+      element("atlas-legend").hidden = mode === "seasonal";
+      seasonPanel.hidden = true;
+      seasonPanel.closest(".atlas-side").classList.toggle("is-seasonal", mode === "seasonal");
       element("atlas-flow").hidden = !flows[mode];
-      if (mode === "zones" || mode === "stations") {
+      if (mode === "seasonal") {
+        title.textContent = "계절별 용도지역 이동";
+        boundsFit();
+        renderSeasonal();
+      } else if (mode === "zones" || mode === "stations") {
         title.textContent = mode==="zones" ? "용도지역 범례" : "선택 기간 대여 건수";
         modeHelp.textContent = mode==="zones"
           ? "대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다."
@@ -216,12 +386,19 @@
       }
     }
     day.addEventListener("change",() => setMode(currentMode));
-    period.addEventListener("change",() => setMode(currentMode));
+    period.addEventListener("change",() => { if (currentMode !== "seasonal") setMode(currentMode); });
     for (const button of modeButtons) {
       button.disabled = false;
       button.addEventListener("click",() => setMode(button.dataset.mode));
     }
-    setMode("zones");
+    document.querySelector('a[href="#seasonal"]').addEventListener("click", (event) => {
+      event.preventDefault();
+      if (location.hash !== "#seasonal") history.pushState(null, "", "#seasonal");
+      setMode("seasonal");
+      element("atlas").scrollIntoView({ block: "start" });
+    });
+    window.addEventListener("hashchange", () => { if (location.hash === "#seasonal") setMode("seasonal"); });
+    setMode(location.hash === "#seasonal" ? "seasonal" : "zones");
     message.hidden = true;
   }
 

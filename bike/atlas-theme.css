@@ -1,0 +1,19 @@
+@font-face {
+  font-family: Pretendard;
+  src: url("fonts/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --bg: #0b0d13;
+  --panel: #12151e;
+  --line: #272c3a;
+  --text: #f1f1f6;
+  --muted: #9ca5b9;
+  --cyan: #60e1e2;
+  --pink: #fa67b8;
+}
+.atlas-logo { display: inline-block; flex: none; width: 20px; height: 20px; border: 2px solid var(--cyan); border-radius: 50%; position: relative; }
+.atlas-logo::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); position: absolute; top: 0; right: -3px; }

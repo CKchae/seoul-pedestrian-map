@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e7ebf4">
-  <meta name="description" content="2025년 서울 따릉이의 용도지역 간 이동 방향, 계절 변화와 왕복 경로를 살펴봅니다.">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="description" content="2025년 서울 따릉이의 평일 방향 전환 순위와 대여소 간 경로를 살펴봅니다.">
   <title>서울 따릉이 | 이동 통계</title>
   <link rel="stylesheet" href="../../vendor/leaflet.css">
-  <link rel="stylesheet" href="statistics.css?v=1">
+  <link rel="stylesheet" href="../../atlas-theme.css">
+  <link rel="stylesheet" href="statistics.css?v=ranking-1">
   <script defer src="../../vendor/leaflet.js"></script>
-  <script defer src="statistics.js?v=1"></script>
+  <script defer src="statistics.js?v=ranking-1"></script>
 </head>
 <body>
   <main class="workspace">
     <header class="workspace-bar">
       <div class="identity">
-        <span class="identity-icon" aria-hidden="true"></span>
+        <span class="atlas-logo" aria-hidden="true"></span>
         <div><p>서울 따릉이</p><h1>이동 통계</h1></div>
       </div>
       <nav class="window-nav" aria-label="따릉이 화면">
@@ -33,11 +34,6 @@
         </header>
         <div class="map-stage">
           <div id="statistics-map" aria-label="대여소와 추정 경로 지도"></div>
-          <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="map-defs" aria-hidden="true">
-            <defs><pattern id="district-dots" patternUnits="userSpaceOnUse" width="5" height="5">
-              <rect width="5" height="5" fill="#eaf0fb"/><circle cx="2.5" cy="2.5" r=".75" fill="#b7c8e2"/>
-            </pattern></defs>
-          </svg>
           <div id="map-key" class="map-key" aria-label="지도 범례"></div>
         </div>
         <div id="route-preview" class="route-preview" aria-live="polite"></div>
@@ -46,8 +42,9 @@
       <aside class="browse-pane" aria-label="분석 주제와 대여소 조합">
         <div class="topic-panel"><h2>분석 주제</h2><div class="topics" id="stat-topics" role="group" aria-label="분석 주제 선택"></div></div>
         <div class="browse-routes">
-          <div class="browse-title"><h2>대여소 조합</h2><span id="route-count"></span></div>
-          <input type="search" id="route-search" placeholder="대여소나 자치구 검색" aria-label="대여소나 자치구 검색">
+          <div class="browse-title"><h2 id="browse-route-title">대여소 조합</h2><span id="route-count"></span></div>
+          <input type="search" id="route-search" placeholder="대여소나 자치구 검색" aria-label="대여소나 자치구 검색" aria-describedby="ranking-coverage">
+          <p class="ranking-coverage" id="ranking-coverage" hidden></p>
           <div class="route-choices" id="route-choices" aria-label="대여소 조합 선택"></div>
         </div>
       </aside>

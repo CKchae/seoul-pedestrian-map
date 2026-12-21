@@ -1,0 +1,10 @@
+.flow-filters { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+.flow-filters label { color:var(--muted); display:grid; gap:4px; font-size:.8rem; }
+.flow-filters select,.flow-filters button { border:1px solid #384357; border-radius:7px; background:#171e2b; color:var(--text); padding:7px 10px; font:inherit; font-size:.8rem; }
+.flow-status { margin:12px 0 8px; color:var(--cyan); font-size:.86rem; }
+.flow-map-stage { height:clamp(420px,67vh,780px); position:relative; isolation:isolate; border:1px solid var(--line); border-radius:13px; overflow:hidden; }
+#flow-map,#flow-layer { position:absolute; inset:0; width:100%; height:100%; }
+#flow-map { background:#0a0b10; }
+#flow-layer { pointer-events:none; z-index:450; }
+.flow-basemap { filter:brightness(.63) saturate(.8); }
+.flow-note { margin:10px 0 24px; color:var(--muted); font-size:.8rem; }

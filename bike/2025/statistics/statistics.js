@@ -143,7 +143,7 @@
         legend(directions, [[`${from} → ${to} ${count(forward)}`, cyan], [`${to} → ${from} ${count(reverse)}`, pink]]);
         box.append(directions);
         if (index) box.append(node("p", index > 0 ? `${from}에서 ${to}로 가는 대여가 더 많았습니다.` : `${to}에서 ${from}로 가는 대여가 더 많았습니다.`));
-        const link = node("a", `${from} ↔ ${to} 전역 지도 열기 ↗`);
+        const link = node("a", `${from} ↔ ${to} 오전·저녁 비교 지도 ↗`);
         link.href = "../flows/?" + new URLSearchParams({
           time: "am", pair: to === "상업" ? "commerce" : "industry",
           period: state.period === "all" ? "annual" : state.period, day: state.filter, minimum: "1",
@@ -157,7 +157,7 @@
       });
       cards.replaceChildren(...items);
       preview.replaceChildren(node("h3", "아침 출발·도착 용도지역"),
-        node("p", "지도 점은 용도지역별 대여소 위치입니다. 각 분석 카드에서 전역 지도를 열면 선택한 기간과 요일의 아침 이동을 청록색 정방향과 분홍색 역방향으로 비교할 수 있습니다."));
+        node("p", "지도 점은 용도지역별 대여소 위치입니다. 각 카드의 비교 지도에서 선택한 기간과 요일을 유지하며 오전 07–10시와 저녁 17–20시의 이동 방향, 건수, 비중을 비교할 수 있습니다."));
       $("method-copy").replaceChildren(node("p", "대여시간 기준 오전 7시 이상 10시 미만입니다. 방향 비대칭 지수는 (A→B 건수 − B→A 건수) ÷ 두 방향 합계입니다. 용도지역은 대여·반납 대여소 위치 기준입니다."));
     }
 

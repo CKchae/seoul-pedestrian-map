@@ -40,6 +40,24 @@
   .detail { min-height: 1.6em; font-weight: 650; margin: 16px 0 4px; }
   .note { font-size: .88rem; margin: 6px 0 0; }
   .next { border-left: 4px solid #63af95; }
+  .analysis[hidden], .flow-view[hidden] { display: none; }
+  .analysis .panel { margin-block-start: 16px; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .9rem; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  thead th { background: #edf4ee; color: #264f3e; }
+  th:first-child { text-align: left; }
+  .controls { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+  .controls label { display: grid; gap: 4px; color: var(--muted); font-size: .8rem; }
+  select { font: inherit; color: var(--ink); border: 1px solid var(--line); background: white; border-radius: 7px; padding: 6px 9px; }
+  .flow-view { margin-top: 24px; }
+  .flows { display: grid; grid-template-columns: minmax(0, 3fr) minmax(210px, 2fr); gap: 14px; margin-top: 12px; }
+  canvas { display: block; width: 100%; background: #edf4ee; border: 1px solid var(--line); border-radius: 10px; }
+  .flow-list { margin: 0; padding: 0; list-style: none; }
+  .flow-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+    text-align: left; padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: .8rem; }
+  .flow-list button[aria-pressed="true"] { background: #edf4ee; border-color: var(--line); }
+  .flow-list b { white-space: nowrap; color: #17634d; }
   footer { margin-top: 22px; font-size: .83rem; }
   @media (max-width: 560px) {
     .wrap { width: calc(100% - 24px); }
@@ -49,9 +67,11 @@
     dt { font-size: .78rem; }
     dd { font-size: clamp(1rem, 4vw, 1.6rem); }
     .bars { height: 180px; }
+    .flows { grid-template-columns: 1fr; }
   }
 </style>
 <script defer src="dashboard.js"></script>
+<script defer src="zoning.js"></script>
 </head>
 <body>
   <header>
@@ -89,9 +109,40 @@
     </section>
     <section class="panel next" aria-labelledby="zones-title">
       <h2 id="zones-title">용도지역별 대여·반납</h2>
-      <p class="muted">대여소 좌표와 용도지역 경계를 연결하면 출발·도착 지역 유형별로 비교할 수 있습니다. 현재 용도지역 집계는 준비 중입니다.</p>
+      <p class="muted" id="zoning-coverage" role="status">용도지역 집계를 불러오는 중입니다.</p>
+      <div class="table-wrap analysis" id="zone-summary" hidden>
+        <table aria-label="용도지역별 대여와 반납">
+          <thead><tr><th scope="col">용도지역</th><th scope="col">대여소</th><th scope="col">대여</th><th scope="col">반납</th><th scope="col">대여소당 일평균 대여</th></tr></thead>
+          <tbody id="zone-rows"></tbody>
+        </table>
+      </div>
+      <p class="note muted">대여소 좌표가 포함된 법정 용도지역 기준입니다. 대여소당 일평균은 6월 목록의 대여소 수와 30일을 기준으로 계산했습니다.</p>
     </section>
-    <footer>자료 · 서울특별시 공공자전거 대여이력 정보, 2026년 6월 대여 시각 기준</footer>
+    <section class="panel analysis" id="od-analysis" aria-labelledby="od-title" hidden>
+      <div class="heading">
+        <div>
+          <h2 id="od-title">출발·도착 용도지역</h2>
+          <p class="muted">행은 대여 용도지역, 열은 반납 용도지역입니다.</p>
+        </div>
+        <div class="controls">
+          <label>요일<select id="od-day"><option value="work">평일</option><option value="rest">주말·공휴일</option></select></label>
+          <label>대여 시간<select id="od-period"><option value="am">07:00–10:00</option><option value="pm">17:00–20:00</option><option value="other">그 외</option></select></label>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="od-matrix" aria-label="출발·도착 용도지역별 대여 건수"></table></div>
+      <p class="muted note">평일에서 6월 3일 지방선거일을 제외했습니다. 시간대별 이동은 개별 이용 목적을 나타내지 않습니다.</p>
+      <div id="flow-view" class="flow-view" hidden>
+        <h2 id="flow-title">주요 대여·반납 흐름</h2>
+        <p id="flow-detail" class="muted note"></p>
+        <div class="flows">
+          <canvas id="flow-map" width="720" height="500" aria-label="주요 대여·반납 대여소가 표시된 서울 지도">
+            주요 이동은 바로 다음 대여소 목록에서도 확인할 수 있습니다.
+          </canvas>
+          <ol id="flow-list" class="flow-list" aria-label="상위 대여·반납 대여소 조합"></ol>
+        </div>
+      </div>
+    </section>
+    <footer>자료 · 서울특별시 공공자전거 대여이력·대여소 정보(2026년 6월), 브이월드 도시지역 경계(LT_C_UQ111), 서울 자치구 경계</footer>
   </main>
 </body>
 </html>

@@ -186,3 +186,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .route-choices { max-height: 175px; }
   .map-stage { min-height: 310px; }
 }
+
+.direction-index { display: block; margin: 8px 0; color: var(--accent); font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.direction-scale { height: 10px; position: relative; background: var(--control); border-radius: 4px; overflow: hidden; }
+.direction-scale span { position: absolute; height: 100%; }
+.direction-scale::after { content: ""; position: absolute; width: 1px; height: 100%; left: 50%; background: var(--text); }
+.research-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--secondary); font-size: .7rem; }
+.research-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); margin-right: 4px; }
+.winter-table td { padding: 6px 4px; }

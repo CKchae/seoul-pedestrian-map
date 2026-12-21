@@ -348,6 +348,7 @@
         const start = groups[Math.floor(index / n)];
         const end = groups[index % n];
         const cell = season.cells[index];
+        element("season-all-lines").href = "flows/?" + new URLSearchParams({period: season.id, origin: start, destination: end, minimum: "1"});
         map.closePopup();
         for (const button of matrix.querySelectorAll("button")) {
           button.setAttribute("aria-pressed", String(Number(button.dataset.cell) === index));

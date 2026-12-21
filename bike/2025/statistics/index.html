@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d13">
-  <meta name="description" content="2025년 서울 따릉이의 평일 방향 전환 순위와 대여소 간 경로를 살펴봅니다.">
+  <meta name="description" content="2025년 서울 따릉이의 아침 이동 방향, 대여소 이용 유형, 겨울철 이용 변화를 살펴봅니다.">
   <title>서울 따릉이 | 이동 통계</title>
   <link rel="stylesheet" href="../../vendor/leaflet.css">
   <link rel="stylesheet" href="../../atlas-theme.css">
-  <link rel="stylesheet" href="statistics.css?v=ranking-1">
+  <link rel="stylesheet" href="statistics.css?v=research-1">
   <script defer src="../../vendor/leaflet.js"></script>
-  <script defer src="statistics.js?v=ranking-1"></script>
+  <script defer src="statistics.js?v=research-1"></script>
 </head>
 <body>
   <main class="workspace">
@@ -21,6 +21,7 @@
       </div>
       <nav class="window-nav" aria-label="따릉이 화면">
         <a href="../?v=statistics#seasonal">이동 지도</a>
+        <a href="../flows/">전역 이동선</a>
         <span aria-current="page">통계 분석</span>
       </nav>
       <time class="workspace-year" datetime="2025">2025년 1–12월</time>
@@ -41,17 +42,17 @@
 
       <aside class="browse-pane" aria-label="분석 주제와 대여소 조합">
         <div class="topic-panel"><h2>분석 주제</h2><div class="topics" id="stat-topics" role="group" aria-label="분석 주제 선택"></div></div>
-        <div class="browse-routes">
-          <div class="browse-title"><h2 id="browse-route-title">대여소 조합</h2><span id="route-count"></span></div>
+        <div class="browse-routes" id="station-panel">
+          <div class="browse-title"><h2 id="browse-route-title">대여소</h2><span id="route-count"></span></div>
           <input type="search" id="route-search" placeholder="대여소나 자치구 검색" aria-label="대여소나 자치구 검색" aria-describedby="ranking-coverage">
           <p class="ranking-coverage" id="ranking-coverage" hidden></p>
-          <div class="route-choices" id="route-choices" aria-label="대여소 조합 선택"></div>
+          <div class="route-choices" id="route-choices" aria-label="대여소 선택"></div>
         </div>
       </aside>
 
       <section class="analysis-pane" aria-labelledby="analysis-title">
         <div class="analysis-filters">
-          <label>용도지역 조합<select id="stat-pair"></select></label>
+          <label><span id="stat-filter-label">요일 구분</span><select id="stat-pair"></select></label>
           <label>분석 기간<select id="stat-period"></select></label>
         </div>
         <div class="analysis-title"><h2 id="analysis-title"></h2><p id="analysis-caption"></p></div>

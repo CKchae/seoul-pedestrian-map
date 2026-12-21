@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="atlas.css?v=ranking-1">
 <script defer src="../vendor/leaflet.js"></script>
 <script defer src="cycling-player.js?v=ride-1"></script>
-<script defer src="atlas.js?v=statistics-1"></script>
+<script defer src="atlas.js?v=seasonal-flows-1"></script>
 <script defer src="dashboard.js"></script>
 <script defer src="zoning.js"></script>
 </head>
@@ -98,6 +98,7 @@
             <div class="season-matrix-label"><span>출발 ↓ · 도착 →</span><span>건/일</span></div>
             <table id="season-matrix" class="season-matrix" aria-label="용도지역 간 하루 평균 이동"></table>
             <div class="season-pair" id="season-pair" role="status" aria-live="polite"></div>
+            <p class="season-coverage"><a class="statistics-link" id="season-all-lines" href="flows/">이 조합의 서울 전역 이동선 ↗</a></p>
             <details class="season-compare">
               <summary>이 조합의 계절별 비교</summary>
               <ul id="season-comparison" aria-label="계절별 하루 평균 이동"></ul>

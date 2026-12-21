@@ -5,11 +5,13 @@ const buttons = [...document.querySelectorAll("[data-day]")];
 const detail = document.getElementById("detail");
 const bars = document.getElementById("bars");
 const scale = document.getElementById("scale");
+const reportPeriod = document.getElementById("bike-period");
 const timeLabel = (hour) => `${String(hour).padStart(2, "0")}시`;
 
 function render(data, selection) {
-  const days = data.days.filter(({ weekend }) =>
-    selection === "all" || weekend === (selection === "weekend"));
+  const month = reportPeriod.value;
+  const days = data.days.filter(({ date, dayType }) =>
+    (!month || date.startsWith(month)) && (selection === "all" || dayType === selection));
   const totals = Array.from({ length: 24 }, (_, hour) =>
     days.reduce((sum, day) => sum + day.hours[hour], 0));
   const highest = Math.max(...totals);
@@ -53,10 +55,16 @@ fetch("summary.json")
     return response.json();
   })
   .then((data) => {
-    render(data, "all");
+    let selection = "all";
+    const update = () => render(data, selection);
+    update();
+    reportPeriod.addEventListener("change", update);
     for (const button of buttons) {
       button.disabled = false;
-      button.addEventListener("click", () => render(data, button.dataset.day));
+      button.addEventListener("click", () => {
+        selection = button.dataset.day;
+        update();
+      });
     }
   })
   .catch(() => { detail.textContent = "집계를 불러오지 못했습니다. 페이지를 새로고침해 주세요."; });

@@ -22,7 +22,7 @@
       `대여·반납 양쪽 용도지역 확인 ${fmt.format(data.bothZoned)}건 · 전체의 ${share.format(data.bothZoned / data.total)}`;
     el("zone-rows").replaceChildren(...data.groups.map((group, i) =>
       row([group, fmt.format(data.stations[i]), fmt.format(data.departures[i]), fmt.format(data.arrivals[i]),
-        data.stations[i] && group !== "미분류" ? decimal.format(data.departures[i] / 30 / data.stations[i]) : "—"])));
+        data.stationDays[i] && group !== "미분류" ? decimal.format(data.departures[i] / data.stationDays[i]) : "—"])));
     el("zone-summary").hidden = false;
     el("od-analysis").hidden = false;
   }
@@ -49,8 +49,15 @@
       return response.json();
     })
     .then((data) => {
-      renderSummary(data);
-      const update = () => renderMatrix(data);
+      const period = el("bike-period");
+      const selection = () => data.months[period.value] ?? data;
+      const update = () => renderMatrix(selection());
+      const updatePeriod = () => {
+        renderSummary(selection());
+        update();
+      };
+      updatePeriod();
+      period.addEventListener("change", updatePeriod);
       update();
       el("od-day").addEventListener("change", update);
       el("od-period").addEventListener("change", update);

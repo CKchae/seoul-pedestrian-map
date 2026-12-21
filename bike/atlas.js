@@ -50,7 +50,7 @@
     const content = document.createElement("div");
     content.append(text("strong", `${s.number} · ${s.name}`),
       text("p", `${s.district} · ${s.names.join(" / ") || "용도지역 미분류"}`),
-      text("p", `6월 대여 ${fmt.format(s.departures)}건 · 반납 ${fmt.format(s.returns)}건`));
+      text("p", `대여 ${fmt.format(s.departures)}건 · 반납 ${fmt.format(s.returns)}건`));
     return content;
   }
 
@@ -68,9 +68,11 @@
     const title = element("map-details-title");
     const stationDetail = element("station-detail");
     const day = element("atlas-day");
-    const stations = atlas.stations.map(([number,name,district,lat,lon,group,names,departures,returns]) =>
-      ({number,name,district,lat,lon,group,names,departures,returns}));
-    const maxDepartures = Math.max(1,...stations.map((s) => s.departures));
+    const period = element("bike-period");
+    const selection = () => od.months[period.value] ?? od;
+    const stationRecords = atlas.stations.map(([number,name,district,lat,lon,group,names,departures,returns,months]) =>
+      ({number,name,district,lat,lon,group,names,departures,returns,months}));
+    let maxDepartures = 1;
     const boundsFit = () => map.fitBounds(bounds, { padding: cityPadding, animate: false });
 
     L.imageOverlay(image.src, bounds, { interactive: false, alt: "서울 용도지역과 도로·수면 지도" }).addTo(map);
@@ -114,6 +116,11 @@
     map.on("popupclose", () => { stationDetail.hidden = true; });
 
     function displayStations() {
+      const month = period.value;
+      const stations = month ? stationRecords.filter((s) => Object.hasOwn(s.months,month)).map((s) => ({
+        ...s, departures:s.months[month][0], returns:s.months[month][1],
+      })) : stationRecords;
+      maxDepartures = Math.max(1,...stations.map((s) => s.departures));
       for (const s of stations) {
         const marker = L.circleMarker([s.lat,s.lon],styleStation(s)).addTo(stationLayer);
         marker.on("click",() => {
@@ -128,7 +135,7 @@
     function renderFlow() {
       routeLayer.clearLayers();
       const mode = flows[currentMode];
-      const routes = od.flows[day.value+currentMode] ?? [];
+      const routes = selection().flows[day.value+currentMode] ?? [];
       const list = element("atlas-flow-list");
       list.replaceChildren();
       if (!routes.length) {
@@ -190,11 +197,12 @@
       mapNode.classList.toggle("atlas-dim",mode!=="zones");
       element("atlas-flow").hidden = !flows[mode];
       if (mode === "zones" || mode === "stations") {
-        title.textContent = mode==="zones" ? "용도지역 범례" : "6월 대여 건수";
+        title.textContent = mode==="zones" ? "용도지역 범례" : "선택 기간 대여 건수";
         modeHelp.textContent = mode==="zones"
-          ? "대여소를 선택하면 용도지역과 6월 이용 건수를 볼 수 있습니다."
-          : "6월 대여 건수가 많을수록 원이 커집니다.";
-        const counts = new Map(od.groups.map((group,i)=>[group,od.stations[i]]));
+          ? "대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다."
+          : "대여 건수가 많을수록 원이 커집니다.";
+        const selected = selection();
+        const counts = new Map(selected.groups.map((group,i)=>[group,selected.stations[i]]));
         legend(Object.entries(zones).filter(([key])=>key!=="미분류").map(([key,style]) => {
           const other = key === "기타";
           const count = counts.get(key) + (other ? counts.get("미분류") : 0);
@@ -208,6 +216,7 @@
       }
     }
     day.addEventListener("change",() => setMode(currentMode));
+    period.addEventListener("change",() => setMode(currentMode));
     for (const button of modeButtons) {
       button.disabled = false;
       button.addEventListener("click",() => setMode(button.dataset.mode));

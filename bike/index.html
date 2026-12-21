@@ -27,10 +27,27 @@
   <section id="atlas" aria-labelledby="atlas-title">
     <div class="atlas-intro">
       <div>
-        <p class="date"><span aria-hidden="true"></span> 서울 · 2026년 6월</p>
+        <p class="date"><span aria-hidden="true"></span> 서울 · 2025년 1–12월</p>
         <h1 id="atlas-title">서울 따릉이 이동 지도</h1>
         <p class="lede">용도지역, 대여소, 출퇴근 시간대의 이동을 살펴보세요.</p>
       </div>
+      <label class="analysis-period">분석 기간
+        <select id="bike-period">
+          <option value="">2025년 전체</option>
+          <option value="2025-01">1월</option>
+          <option value="2025-02">2월</option>
+          <option value="2025-03">3월</option>
+          <option value="2025-04">4월</option>
+          <option value="2025-05">5월</option>
+          <option value="2025-06">6월</option>
+          <option value="2025-07">7월</option>
+          <option value="2025-08">8월</option>
+          <option value="2025-09">9월</option>
+          <option value="2025-10">10월</option>
+          <option value="2025-11">11월</option>
+          <option value="2025-12">12월</option>
+        </select>
+      </label>
     </div>
 
     <div class="atlas-grid">
@@ -52,7 +69,7 @@
 
         <section class="map-details" aria-labelledby="map-details-title">
           <h3 id="map-details-title">용도지역 범례</h3>
-          <p class="muted" id="map-mode-help">대여소를 선택하면 용도지역과 6월 이용 건수를 볼 수 있습니다.</p>
+          <p class="muted" id="map-mode-help">대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다.</p>
           <ul class="legend-list" id="atlas-legend"></ul>
           <div id="atlas-flow" hidden>
             <label class="map-day">요일 <select id="atlas-day"><option value="work">평일</option><option value="rest">주말·공휴일</option></select></label>
@@ -62,7 +79,7 @@
         </section>
 
         <div class="atlas-side-bottom">
-          <a href="#analysis">6월 이용 분석 <span aria-hidden="true">↓</span></a>
+          <a href="#analysis">이용 분석 보기 <span aria-hidden="true">↓</span></a>
         </div>
       </aside>
     </div>
@@ -72,7 +89,7 @@
     <div class="analysis-header">
       <div>
         <p class="date"><span aria-hidden="true"></span> 대여일 기준</p>
-        <h2 id="analysis-title">6월 이용 분석</h2>
+        <h2 id="analysis-title">2025년 이용 분석</h2>
       </div>
       <a class="return-map" href="#atlas">지도 보기 ↑</a>
     </div>
@@ -89,8 +106,8 @@
         </div>
         <div class="filters" role="group" aria-label="요일 선택">
           <button type="button" data-day="all" aria-pressed="true" disabled>전체</button>
-          <button type="button" data-day="work" aria-pressed="false" disabled>월–금</button>
-          <button type="button" data-day="weekend" aria-pressed="false" disabled>토·일</button>
+          <button type="button" data-day="work" aria-pressed="false" disabled>평일</button>
+          <button type="button" data-day="rest" aria-pressed="false" disabled>주말·공휴일</button>
         </div>
       </div>
       <div class="plot" id="plot" hidden>
@@ -98,8 +115,7 @@
         <div class="bars" id="bars" role="group" aria-label="시간대별 하루 평균 대여 건수"></div>
         <div class="times" aria-hidden="true"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span></div>
       </div>
-      <p class="detail" id="detail" role="status">6월 집계를 불러오는 중입니다.</p>
-      <p class="muted note">월–금에는 해당 요일의 공휴일도 포함됩니다.</p>
+      <p class="detail" id="detail" role="status">대여이력 집계를 불러오는 중입니다.</p>
     </section>
     <section class="panel" aria-labelledby="zones-title">
       <h3 id="zones-title">용도지역별 대여·반납</h3>
@@ -110,7 +126,7 @@
           <tbody id="zone-rows"></tbody>
         </table>
       </div>
-      <p class="note muted">대여소 좌표가 포함된 법정 용도지역 기준입니다. 일평균은 6월 목록의 대여소 수와 30일을 기준으로 계산했습니다.</p>
+      <p class="note muted">상반기는 6월 말, 하반기는 12월 말 대여소 목록을 사용했습니다. 용도지역은 브이월드 조회 시점 기준입니다. 일평균 대여는 목록 기준 대여소별 일수의 합으로 나눴습니다.</p>
     </section>
     <section class="panel" id="od-analysis" aria-labelledby="od-title" hidden>
       <div class="heading">
@@ -124,7 +140,7 @@
         </div>
       </div>
       <div class="table-wrap"><table id="od-matrix" aria-label="출발·도착 용도지역별 대여 건수"></table></div>
-      <p class="muted note">평일에서 6월 3일 지방선거일을 제외했습니다. 시간대별 이동은 통근과 일치하는 패턴을 살펴보는 지표입니다.</p>
+      <p class="muted note">평일은 공휴일을 제외한 월–금입니다. 시간대와 방향으로 통근과 일치하는 패턴을 살펴볼 수 있습니다.</p>
     </section>
   </section>
   <footer>

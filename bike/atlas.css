@@ -33,7 +33,9 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .brand i::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); position: absolute; top: 0; right: -3px; }
 nav { display: flex; align-items: center; gap: 26px; color: var(--muted); font-size: .86rem; }
 nav a:hover, footer a:hover { color: var(--cyan); }
-.atlas-intro { padding: 30px 0 22px; }
+.atlas-intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 30px 0 22px; }
+.analysis-period { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; }
+.analysis-period select { min-width: 142px; color: var(--text); }
 .date { display: flex; align-items: center; gap: 8px; color: var(--cyan); font-size: .74rem; font-weight: 720; letter-spacing: .07em; }
 .date span { width: 5px; height: 5px; background: var(--cyan); border-radius: 50%; }
 h1, .analysis-header h2 { letter-spacing: -.055em; }

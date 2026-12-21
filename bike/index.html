@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울 따릉이 이동 분석</title>
+<meta name="description" content="서울 따릉이 대여 기록을 시간대별로 비교하는 분석 페이지">
+<style>
+  :root { color-scheme: light; --ink: #162f28; --muted: #53665e; --accent: #00765c; --line: #d9e2da; --paper: #f4f7f1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, 'Malgun Gothic', sans-serif; line-height: 1.55; }
+  header { background: #15382d; color: #fff; border-bottom: 5px solid #8dd7a3; }
+  .wrap { width: min(1040px, calc(100% - 40px)); margin-inline: auto; }
+  .hero { padding-block: 60px 48px; }
+  .period { color: #b9e8c7; font-size: .95rem; font-weight: 650; margin: 0 0 10px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.8rem); letter-spacing: -.05em; margin: 0; line-height: 1.15; }
+  .hero p:last-child { margin: 16px 0 0; color: #dbede3; }
+  main { padding-block: 28px 44px; }
+  .cards { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 16px; }
+  .card, .panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  dt, .muted, footer { color: var(--muted); }
+  dd { margin: 6px 0 0; font-size: clamp(1.3rem, 4vw, 2.1rem); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+  .panel + .panel { margin-block-start: 16px; }
+  .heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  h2 { font-size: 1.3rem; margin: 0; letter-spacing: -.025em; }
+  .heading p, .next p { margin: 4px 0 0; }
+  .filters { display: flex; gap: 4px; padding: 4px; background: #eaf1eb; border-radius: 10px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .filters button { padding: 6px 12px; border: 0; background: transparent; border-radius: 7px; font-size: .9rem; font-weight: 650; }
+  .filters button[aria-pressed="true"] { background: #17634d; color: white; }
+  button:focus-visible { outline: 2px solid #1b6754; outline-offset: 2px; }
+  .plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 26px; font-variant-numeric: tabular-nums; }
+  .plot[hidden] { display: none; }
+  .scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; color: var(--muted); font-size: .75rem; transform: translateY(-.55em); }
+  .bars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: clamp(2px, .7vw, 8px); height: 245px; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to bottom, var(--line) 0px 1px, transparent 1px 25%); }
+  .hour { display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; min-width: 0; border-radius: 5px 5px 0 0; }
+  .hour span { width: 100%; background: #63af95; border-radius: 5px 5px 0 0; }
+  .hour.peak span, .hour:hover span, .hour:focus-visible span { background: var(--accent); }
+  .times { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; }
+  .detail { min-height: 1.6em; font-weight: 650; margin: 16px 0 4px; }
+  .note { font-size: .88rem; margin: 6px 0 0; }
+  .next { border-left: 4px solid #63af95; }
+  footer { margin-top: 22px; font-size: .83rem; }
+  @media (max-width: 560px) {
+    .wrap { width: calc(100% - 24px); }
+    .hero { padding-block: 38px 32px; }
+    .panel { padding: 15px; }
+    .card { padding: 10px; }
+    dt { font-size: .78rem; }
+    dd { font-size: clamp(1rem, 4vw, 1.6rem); }
+    .bars { height: 180px; }
+  }
+</style>
+<script defer src="dashboard.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <p class="period">서울시 공공자전거 · 2026년 6월</p>
+      <h1>서울 따릉이 이동 분석</h1>
+      <p>요일과 시간대에 따라 대여 흐름이 어떻게 달라지는지 살펴봅니다.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <dl class="cards">
+      <div class="card"><dt>대여 건수</dt><dd id="total">—</dd></div>
+      <div class="card"><dt>하루 평균</dt><dd id="daily">—</dd></div>
+      <div class="card"><dt>최다 대여 시간</dt><dd id="peak">—</dd></div>
+    </dl>
+    <section class="panel" aria-labelledby="hours-title">
+      <div class="heading">
+        <div>
+          <h2 id="hours-title">시간대별 대여</h2>
+          <p class="muted">해당 요일의 하루 평균 대여 건수</p>
+        </div>
+        <div class="filters" role="group" aria-label="요일 선택">
+          <button type="button" data-day="all" aria-pressed="true" disabled>전체</button>
+          <button type="button" data-day="work" aria-pressed="false" disabled>월–금</button>
+          <button type="button" data-day="weekend" aria-pressed="false" disabled>토·일</button>
+        </div>
+      </div>
+      <div class="plot" id="plot" hidden>
+        <div class="scale" id="scale" aria-hidden="true"></div>
+        <div class="bars" id="bars" role="group" aria-label="시간대별 하루 평균 대여 건수"></div>
+        <div class="times" aria-hidden="true"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span></div>
+      </div>
+      <p class="detail" id="detail" role="status">6월 집계를 불러오는 중입니다.</p>
+      <p class="muted note">월–금에는 해당 요일의 공휴일도 포함됩니다. 시간대별 집중은 통근과 일치하는 패턴을 살펴보는 지표입니다.</p>
+    </section>
+    <section class="panel next" aria-labelledby="zones-title">
+      <h2 id="zones-title">용도지역별 대여·반납</h2>
+      <p class="muted">대여소 좌표와 용도지역 경계를 연결하면 출발·도착 지역 유형별로 비교할 수 있습니다. 현재 용도지역 집계는 준비 중입니다.</p>
+    </section>
+    <footer>자료 · 서울특별시 공공자전거 대여이력 정보, 2026년 6월 대여 시각 기준</footer>
+  </main>
+</body>
+</html>

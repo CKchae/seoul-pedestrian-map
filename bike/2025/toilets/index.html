@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="서울 따릉이 대여소에서 가까운 개방 화장실까지의 거리와 자전거 속도별 예상 도착 시간을 비교합니다.">
+  <meta name="theme-color" content="#0b0d13">
+  <title>화장실까지 몇 분? | 서울 따릉이</title>
+  <link rel="stylesheet" href="../../vendor/leaflet.css">
+  <link rel="stylesheet" href="../../atlas-theme.css">
+  <link rel="stylesheet" href="../atlas.css?v=toilets-1">
+  <link rel="stylesheet" href="toilets.css?v=1">
+  <script defer src="../../vendor/leaflet.js"></script>
+  <script defer src="toilets.js?v=1"></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap masthead-inner">
+    <a class="brand" href="../"><i class="atlas-logo" aria-hidden="true"></i> 서울 따릉이</a>
+    <nav aria-label="페이지 탐색">
+      <a href="../#atlas">이동 지도</a>
+      <a href="../statistics/">통계 분석</a>
+      <a href="./" aria-current="page">화장실까지 몇 분?</a>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <div class="atlas-intro"><div>
+      <h1>화장실까지 몇 분?</h1>
+      <p class="lede">따릉이 대여소에서 가까운 개방 화장실까지, 속도를 바꿔 도착 시간을 비교해 보세요.</p>
+    </div></div>
+    <p class="toilet-status" id="load-status" role="status">대여소와 화장실 경로를 불러오는 중입니다.</p>
+    <div class="toilet-grid" id="interface" hidden>
+      <section class="toilet-map" aria-label="대여소와 화장실 지도">
+        <div class="map-shell">
+          <div id="toilet-map" aria-label="서울 따릉이 대여소와 개방 화장실까지의 추정 경로"></div>
+          <button type="button" id="map-home" class="map-reset">서울 전체</button>
+        </div>
+        <ul class="toilet-key" aria-label="지도 범례">
+          <li><i class="station-dot"></i>따릉이 대여소</li><li><i class="toilet-dot"></i>화장실</li>
+          <li><i class="bike-line"></i>자전거 주행</li><li><i class="access-line"></i>도보 연결(근사)</li>
+        </ul>
+      </section>
+      <section class="toilet-panel" aria-labelledby="start-title">
+        <h2 id="start-title">어디서 출발할까요?</h2>
+        <div class="toilet-filters">
+          <label for="district">자치구</label><select id="district"><option value="">서울 전체</option></select>
+          <label for="search">대여소 검색</label><input type="search" id="search" placeholder="이름 또는 번호">
+          <label for="station">출발 대여소</label><select id="station"></select>
+        </div>
+        <p class="muted toilet-empty" id="result-empty" role="status" hidden></p>
+        <div id="route-info" hidden>
+          <section class="toilet-destination" aria-labelledby="toilet-name" aria-live="polite">
+            <h3 id="toilet-name"></h3>
+            <p class="muted" id="toilet-address"></p>
+            <p id="toilet-hours"></p>
+            <p class="toilet-distance"><strong id="distance"></strong><span>예상 이동 거리</span></p>
+            <p class="muted" id="distance-split"></p>
+          </section>
+          <section class="toilet-times" aria-labelledby="time-title">
+            <h3 id="time-title">속도별 예상 도착 시간</h3>
+            <dl class="time-presets">
+              <div><dt>10 km/h</dt><dd id="time-10"></dd></div>
+              <div><dt>15 km/h</dt><dd id="time-15"></dd></div>
+              <div><dt>20 km/h</dt><dd id="time-20"></dd></div>
+            </dl>
+            <label class="speed-label" for="speed">내 속도 <output id="speed-value" for="speed"></output></label>
+            <input type="range" id="speed" min="5" max="30" value="15">
+            <p class="speed-result">예상 도착 <output id="speed-time" for="speed"></output></p>
+          </section>
+        </div>
+      </section>
+    </div>
+    <details class="toilet-notes">
+      <summary>거리 계산과 데이터 출처</summary>
+      <p>서울시 자료에서 좌표와 개방 구분이 확인되며 자전거 도로망에 연결할 수 있는 화장실 중 추정 이동 거리가 가장 짧은 곳을 표시합니다. 도로와 대여소·화장실 사이의 점선 구간은 직선으로 근사해 도보 4 km/h를 적용했습니다.</p>
+      <p>예상 시간은 일정 속도를 가정합니다. 신호 대기와 자전거 반납 시간은 제외했습니다. 개방시간은 자료에 기록된 값이며 실제 출입구와 운영 상황은 달라질 수 있습니다.</p>
+      <p id="data-coverage"></p>
+      <p>화장실 · <a href="https://data.seoul.go.kr/dataList/OA-22586/S/1/datasetView.do">서울특별시 공중화장실 위치정보</a> (공공누리 제1유형, <a href="https://github.com/ysh001-cmd/toilet-desert/blob/b06a9a72f107fa6fdb387d194737dec8ab982b59/data/seoul_toilets.csv">보관본</a>) · 도로망 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+    </details>
+  </main>
+</body>
+</html>

@@ -183,7 +183,8 @@ footer a { text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 740px) {
   .wrap { width: calc(100% - 28px); }
   .masthead-inner { min-height: 54px; }
-  nav { gap: 14px; }
+  .masthead .brand { white-space: nowrap; }
+  .masthead nav { flex-wrap: wrap; justify-content: end; column-gap: 12px; row-gap: 2px; }
   .atlas-intro { padding: 23px 0 17px; }
   .atlas-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .map-shell { height: clamp(385px,72vw,500px); border-radius: 11px; }

@@ -1,0 +1,43 @@
+.masthead nav [aria-current="page"] { color: var(--cyan); }
+.toilet-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(305px, 365px); gap: 14px; align-items: start; }
+.toilet-map { min-width: 0; }
+.toilet-map .map-shell { height: clamp(455px, 64vh, 690px); }
+#toilet-map { position: absolute; inset: 0; background: #10131b; font-family: inherit; }
+#toilet-map .leaflet-image-layer { filter: brightness(.57) saturate(.8); }
+.toilet-key { display: flex; flex-wrap: wrap; gap: 7px 16px; padding: 0; margin: 10px 0 0; list-style: none; color: var(--muted); font-size: .78rem; }
+.toilet-key li { display: flex; gap: 6px; align-items: center; }
+.toilet-key i { display: inline-block; }
+.station-dot, .toilet-dot { width: 8px; height: 8px; border-radius: 100%; background: var(--cyan); }
+.toilet-dot { background: var(--pink); }
+.bike-line, .access-line { width: 16px; border-top: 2px solid var(--cyan); }
+.access-line { border-top: 2px dashed #f8bb78; }
+.toilet-panel { padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+.toilet-panel h2 { margin: 0 0 12px; font-size: 1.12rem; }
+.toilet-panel h3 { margin: 0 0 5px; font-size: .98rem; overflow-wrap: anywhere; }
+.toilet-filters { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 9px; align-items: center; font-size: .83rem; }
+.toilet-filters label { color: var(--muted); }
+.toilet-filters select, .toilet-filters input { width: 100%; min-width: 0; border: 1px solid #374157; border-radius: 7px; padding: 6px 8px; background: #171e2b; font: inherit; color: var(--text); }
+.toilet-filters input:focus-visible, #speed:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.toilet-destination, .toilet-times { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.toilet-destination p, .toilet-empty { font-size: .81rem; overflow-wrap: anywhere; }
+#toilet-hours { color: #f8bb78; margin-top: 2px; }
+.toilet-distance { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-top: 8px; color: var(--muted); }
+.toilet-distance strong { font-size: 1.9rem; color: var(--cyan); font-weight: 760; letter-spacing: -.035em; line-height: 1.2; }
+.time-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 8px 0 12px; }
+.time-presets > div { min-width: 0; padding: 6px; border: 1px solid #344158; border-radius: 7px; background: #18202d; text-align: center; }
+.time-presets dt { font-size: .76rem; }
+.time-presets dd { margin: 0; font-size: .83rem; font-weight: 720; }
+.speed-label { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; }
+#speed { width: 100%; margin: 4px 0; accent-color: var(--pink); }
+.speed-result { display: flex; justify-content: space-between; font-size: .82rem; }
+.speed-result output { color: var(--pink); font-weight: 730; }
+.toilet-status, .toilet-empty { margin: 12px 0; }
+.toilet-notes { color: var(--muted); font-size: .79rem; margin: 17px 0 28px; }
+.toilet-notes summary { cursor: pointer; }
+.toilet-notes p { margin: 6px 0; }
+.toilet-notes a { color: var(--cyan); }
+@media (max-width: 740px) {
+  .toilet-grid { grid-template-columns: minmax(0, 1fr); }
+  .toilet-panel { grid-row: 1; }
+  .toilet-map .map-shell { height: 380px; }
+}

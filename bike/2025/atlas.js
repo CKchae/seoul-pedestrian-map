@@ -49,17 +49,14 @@
 
   function showDepartureRanks({groups, departures}, stations, locateStation) {
     const ranking = element("departure-ranking");
-    const openGroup = ranking.querySelector(".departure-group[open]")?.dataset.group;
-    const openType = ranking.querySelector(".departure-group[open] .departure-type[open]")?.dataset.type;
-    const subtypes = new Map();
+    const expanded = ranking.querySelector(".departure-group[open]");
+    const openGroup = expanded?.dataset.group;
+    const openView = expanded?.dataset.view;
+    const openEntry = expanded?.querySelector(".departure-type[open]")?.dataset.type;
+    const byGroup = new Map();
     for (const station of stations) {
-      const type = station.names.join(" · ") || "세부 용도지역 미분류";
-      if (!subtypes.has(station.group)) subtypes.set(station.group, new Map());
-      const group = subtypes.get(station.group);
-      if (!group.has(type)) group.set(type, {type, count: 0, stations: []});
-      const entry = group.get(type);
-      entry.count += station.departures;
-      entry.stations.push(station);
+      if (!byGroup.has(station.group)) byGroup.set(station.group, []);
+      byGroup.get(station.group).push(station);
     }
 
     const totals = new Map(groups.map((group, index) => [group, departures[index]]));
@@ -76,8 +73,8 @@
       const swatch = text("span", "", "departure-swatch");
       swatch.style.background = color;
       swatch.setAttribute("aria-hidden", "true");
-      const types = subtypes.get(group);
-      const canExpand = group !== "기타" && types?.size;
+      const groupStations = byGroup.get(group);
+      const canExpand = group !== "기타" && groupStations?.length;
       const header = document.createElement(canExpand ? "summary" : "div");
       header.className = "departure-row";
       header.append(text("small", rank + "위"), swatch, text("span", label), text("strong", fmt.format(count) + "건"));
@@ -87,46 +84,110 @@
         details.name = "departure-groups";
         details.dataset.group = group;
         details.open = group === openGroup;
-        const sorted = [...types.values()].sort((a, b) => b.count - a.count || a.type.localeCompare(b.type, "ko"));
-        details.append(header, ...sorted.map(entry => departureSubtype(entry, locateStation, details.open && entry.type === openType)));
+        details.append(header);
+        setupDepartureBreakdown(details, groupStations, locateStation, details.open ? openView : undefined,
+          details.open ? openEntry : undefined);
         row.append(details);
       } else row.append(header);
       return row;
     }));
   }
 
-  function departureSubtype({type, count, stations}, locateStation, open) {
+  function setupDepartureBreakdown(details, stations, locateStation, initialView = "district", openEntry) {
+    const controls = document.createElement("div");
+    controls.className = "departure-views";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "순위 기준");
+    const panel = document.createElement("div");
+    panel.className = "departure-breakdown";
+    const views = new Map([
+      ["district", "자치구별"],
+      ["station", "대여소별"],
+      ["type", "세부 용도지역"],
+    ]);
+    const buttons = new Map();
+    for (const [view, label] of views) {
+      const button = text("button", label);
+      button.type = "button";
+      button.onclick = () => render(view);
+      buttons.set(view, button);
+      controls.append(button);
+    }
+    details.append(controls, panel);
+
+    function render(view, expandedEntry) {
+      details.dataset.view = view;
+      for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === view));
+      if (view === "station") {
+        panel.replaceChildren(departureStationList(stations, locateStation));
+        return;
+      }
+      const grouped = new Map();
+      for (const station of stations) {
+        const label = view === "district"
+          ? station.district || "자치구 미분류"
+          : station.names.join(" · ") || "세부 용도지역 미분류";
+        if (!grouped.has(label)) grouped.set(label, {label, count: 0, stations: []});
+        const entry = grouped.get(label);
+        entry.count += station.departures;
+        entry.stations.push(station);
+      }
+      const sorted = [...grouped.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "ko"));
+      let rank = 0;
+      panel.replaceChildren(...sorted.map((entry, index) => {
+        if (index === 0 || entry.count !== sorted[index - 1].count) rank = index + 1;
+        return departurePlaces(entry, rank, locateStation, entry.label === expandedEntry);
+      }));
+    }
+    render(initialView, openEntry);
+  }
+
+  function departurePlaces({label, count, stations}, rank, locateStation, open) {
     const details = document.createElement("details");
     details.className = "departure-type";
-    details.dataset.type = type;
+    details.dataset.type = label;
     details.open = open;
     const summary = document.createElement("summary");
-    summary.append(text("span", type), text("strong", fmt.format(count) + "건"));
-    const list = document.createElement("ul");
+    summary.append(text("small", rank + "위"), text("span", label), text("strong", fmt.format(count) + "건"));
+    details.append(summary);
+    function showStations() {
+      if (details.open && details.childElementCount === 1) details.append(departureStationList(stations, locateStation));
+    }
+    details.addEventListener("toggle", showStations);
+    showStations();
+    return details;
+  }
+
+  function departureStationList(stations, locateStation) {
+    const block = document.createElement("div");
+    block.className = "departure-stations";
+    const list = document.createElement("ol");
     const more = text("button", "대여소 더 보기", "departure-more");
     more.type = "button";
-    more.hidden = true;
-    details.append(summary, list, more);
+    block.append(list, more);
     const ordered = [...stations].sort((a, b) => b.departures - a.departures || a.name.localeCompare(b.name, "ko"));
     let shown = 0;
+    let rank = 0;
     function addStations() {
-      const buttons = ordered.slice(shown, shown + 20).map(station => {
+      const items = ordered.slice(shown, shown + 20).map((station, index) => {
+        const position = shown + index;
+        if (position === 0 || station.departures !== ordered[position - 1].departures) rank = position + 1;
         const item = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
-        button.append(text("span", station.name), text("small", `${station.district} · ${fmt.format(station.departures)}건`));
+        button.append(text("small", rank + "위"), text("span", station.name),
+          text("small", `${station.district} · ${fmt.format(station.departures)}건`));
         button.onclick = () => locateStation(station);
         item.append(button);
         return item;
       });
-      list.append(...buttons);
-      shown += buttons.length;
+      list.append(...items);
+      shown += items.length;
       more.hidden = shown === ordered.length;
     }
-    details.addEventListener("toggle", () => { if (details.open && !shown) addStations(); });
     more.onclick = addStations;
-    if (open) addStations();
-    return details;
+    addStations();
+    return block;
   }
 
   function stationPopup(s) {

@@ -94,6 +94,12 @@ h1 { font-size: clamp(2.1rem, 4.25vw, 4.35rem); font-weight: 750; margin: 6px 0 
 .legend-list li { display: flex; align-items: center; gap: 9px; font-size: .82rem; }
 .legend-list li span { width: 11px; height: 11px; border-radius: 2px; flex: none; }
 .legend-list li b { margin-inline-start: auto; color: var(--muted); font-size: .74rem; font-weight: 550; }
+.departure-ranking { display: grid; list-style: none; margin: 10px 0 7px; padding: 0; }
+.departure-ranking li { display: grid; grid-template-columns: 24px 9px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 7px 0; font-size: .8rem; border-bottom: 1px solid var(--line); }
+.departure-ranking small { color: var(--muted); }
+.departure-ranking strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.departure-swatch { height: 9px; border-radius: 2px; }
+#departure-note { font-size: .73rem; }
 .atlas-side-bottom { border-top: 1px solid var(--line); font-size: .8rem; }
 .atlas-side-bottom a { display: flex; justify-content: space-between; color: var(--cyan); }
 .atlas-side:is(.is-seasonal, .is-toilets) .atlas-side-bottom { display: none; }

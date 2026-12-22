@@ -47,6 +47,25 @@
     }));
   }
 
+  function showDepartureRanks({groups, departures}) {
+    const totals = new Map(groups.map((group, index) => [group, departures[index]]));
+    const rows = Object.entries(zones).filter(([group]) => group !== "미분류").map(([group, style]) => ({
+      label: group === "기타" ? "기타·미분류" : group + "지역",
+      color: style.chip,
+      count: totals.get(group) + (group === "기타" ? totals.get("미분류") : 0),
+    })).sort((a, b) => b.count - a.count);
+    let rank = 0;
+    element("departure-ranking").replaceChildren(...rows.map(({label, color, count}, index) => {
+      if (index === 0 || count !== rows[index - 1].count) rank = index + 1;
+      const row = document.createElement("li");
+      const swatch = text("span", "", "departure-swatch");
+      swatch.style.background = color;
+      swatch.setAttribute("aria-hidden", "true");
+      row.append(text("small", rank + "위"), swatch, text("span", label), text("strong", fmt.format(count) + "건"));
+      return row;
+    }));
+  }
+
   function stationPopup(s) {
     const content = document.createElement("div");
     content.append(text("strong", `${s.number} · ${s.name}`),
@@ -489,7 +508,8 @@
       stationDetail.hidden = true;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
       mapNode.classList.toggle("atlas-dim",mode!=="zones");
-      element("atlas-legend").hidden = mode === "seasonal" || mode === "toilets";
+      element("atlas-legend").hidden = mode === "seasonal" || mode === "toilets" || mode === "stations";
+      element("atlas-departures").hidden = mode !== "stations";
       seasonPanel.hidden = true;
       toiletPanel.hidden = true;
       if (leavingToilets) toiletPicker?.hide();
@@ -508,14 +528,17 @@
         title.textContent = mode==="zones" ? "용도지역 범례" : "선택 기간 대여 건수";
         modeHelp.textContent = mode==="zones"
           ? "대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다."
-          : "대여 건수가 많을수록 원이 커집니다.";
+          : "대여 건수가 많을수록 원이 큽니다. 순위는 선택 기간의 서울 전체 출발 대여 건수 기준입니다.";
         const selected = selection();
-        const counts = new Map(selected.groups.map((group,i)=>[group,selected.stations[i]]));
-        legend(Object.entries(zones).filter(([key])=>key!=="미분류").map(([key,style]) => {
-          const other = key === "기타";
-          const count = counts.get(key) + (other ? counts.get("미분류") : 0);
-          return [other ? "기타·미분류" : key + "지역", style.chip, fmt.format(count) + "곳"];
-        }));
+        if (mode === "stations") showDepartureRanks(selected);
+        else {
+          const counts = new Map(selected.groups.map((group,i)=>[group,selected.stations[i]]));
+          legend(Object.entries(zones).filter(([key])=>key!=="미분류").map(([key,style]) => {
+            const other = key === "기타";
+            const count = counts.get(key) + (other ? counts.get("미분류") : 0);
+            return [other ? "기타·미분류" : key + "지역", style.chip, fmt.format(count) + "곳"];
+          }));
+        }
         displayStations();
       } else {
         title.textContent = flows[mode].title;

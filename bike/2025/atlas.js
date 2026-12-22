@@ -47,23 +47,86 @@
     }));
   }
 
-  function showDepartureRanks({groups, departures}) {
+  function showDepartureRanks({groups, departures}, stations, locateStation) {
+    const ranking = element("departure-ranking");
+    const openGroup = ranking.querySelector(".departure-group[open]")?.dataset.group;
+    const openType = ranking.querySelector(".departure-group[open] .departure-type[open]")?.dataset.type;
+    const subtypes = new Map();
+    for (const station of stations) {
+      const type = station.names.join(" · ") || "세부 용도지역 미분류";
+      if (!subtypes.has(station.group)) subtypes.set(station.group, new Map());
+      const group = subtypes.get(station.group);
+      if (!group.has(type)) group.set(type, {type, count: 0, stations: []});
+      const entry = group.get(type);
+      entry.count += station.departures;
+      entry.stations.push(station);
+    }
+
     const totals = new Map(groups.map((group, index) => [group, departures[index]]));
     const rows = Object.entries(zones).filter(([group]) => group !== "미분류").map(([group, style]) => ({
+      group,
       label: group === "기타" ? "기타·미분류" : group + "지역",
       color: style.chip,
       count: totals.get(group) + (group === "기타" ? totals.get("미분류") : 0),
     })).sort((a, b) => b.count - a.count);
     let rank = 0;
-    element("departure-ranking").replaceChildren(...rows.map(({label, color, count}, index) => {
+    ranking.replaceChildren(...rows.map(({group, label, color, count}, index) => {
       if (index === 0 || count !== rows[index - 1].count) rank = index + 1;
       const row = document.createElement("li");
       const swatch = text("span", "", "departure-swatch");
       swatch.style.background = color;
       swatch.setAttribute("aria-hidden", "true");
-      row.append(text("small", rank + "위"), swatch, text("span", label), text("strong", fmt.format(count) + "건"));
+      const types = subtypes.get(group);
+      const canExpand = group !== "기타" && types?.size;
+      const header = document.createElement(canExpand ? "summary" : "div");
+      header.className = "departure-row";
+      header.append(text("small", rank + "위"), swatch, text("span", label), text("strong", fmt.format(count) + "건"));
+      if (canExpand) {
+        const details = document.createElement("details");
+        details.className = "departure-group";
+        details.name = "departure-groups";
+        details.dataset.group = group;
+        details.open = group === openGroup;
+        const sorted = [...types.values()].sort((a, b) => b.count - a.count || a.type.localeCompare(b.type, "ko"));
+        details.append(header, ...sorted.map(entry => departureSubtype(entry, locateStation, details.open && entry.type === openType)));
+        row.append(details);
+      } else row.append(header);
       return row;
     }));
+  }
+
+  function departureSubtype({type, count, stations}, locateStation, open) {
+    const details = document.createElement("details");
+    details.className = "departure-type";
+    details.dataset.type = type;
+    details.open = open;
+    const summary = document.createElement("summary");
+    summary.append(text("span", type), text("strong", fmt.format(count) + "건"));
+    const list = document.createElement("ul");
+    const more = text("button", "대여소 더 보기", "departure-more");
+    more.type = "button";
+    more.hidden = true;
+    details.append(summary, list, more);
+    const ordered = [...stations].sort((a, b) => b.departures - a.departures || a.name.localeCompare(b.name, "ko"));
+    let shown = 0;
+    function addStations() {
+      const buttons = ordered.slice(shown, shown + 20).map(station => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.append(text("span", station.name), text("small", `${station.district} · ${fmt.format(station.departures)}건`));
+        button.onclick = () => locateStation(station);
+        item.append(button);
+        return item;
+      });
+      list.append(...buttons);
+      shown += buttons.length;
+      more.hidden = shown === ordered.length;
+    }
+    details.addEventListener("toggle", () => { if (details.open && !shown) addStations(); });
+    more.onclick = addStations;
+    if (open) addStations();
+    return details;
   }
 
   function stationPopup(s) {
@@ -198,6 +261,15 @@
         });
         stationMarkers.push([marker,s]);
       }
+      return stations;
+    }
+
+    function locateStation(station) {
+      const [marker] = stationMarkers.find(([, record]) => station === record) ?? [];
+      if (!marker) return;
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 13.5), {animate: false});
+      marker.fire("click");
+      mapNode.scrollIntoView({block: "nearest"});
     }
 
     function drawRoutes(routes, { list, color, dailyMax, season, caption, initialRoute }) {
@@ -530,7 +602,8 @@
           ? "대여소를 선택하면 용도지역과 이용 건수를 볼 수 있습니다."
           : "대여 건수가 많을수록 원이 큽니다. 순위는 선택 기간의 서울 전체 출발 대여 건수 기준입니다.";
         const selected = selection();
-        if (mode === "stations") showDepartureRanks(selected);
+        const stations = displayStations();
+        if (mode === "stations") showDepartureRanks(selected, stations, locateStation);
         else {
           const counts = new Map(selected.groups.map((group,i)=>[group,selected.stations[i]]));
           legend(Object.entries(zones).filter(([key])=>key!=="미분류").map(([key,style]) => {
@@ -539,7 +612,6 @@
             return [other ? "기타·미분류" : key + "지역", style.chip, fmt.format(count) + "곳"];
           }));
         }
-        displayStations();
       } else {
         title.textContent = flows[mode].title;
         legend([[day.value==="work"?"평일 이동":"주말·공휴일 이동", flows[mode].color]]);

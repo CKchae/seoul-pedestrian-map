@@ -36,6 +36,10 @@
 .toilet-notes summary { cursor: pointer; }
 .toilet-notes p { margin: 6px 0; }
 .toilet-notes a { color: var(--cyan); }
+.toilet-inline { margin-top: 10px; }
+.toilet-inline .toilet-distance { margin-top: 8px; }
+.toilet-inline .time-presets dd { font-size: .75rem; }
+.toilet-inline .toilet-notes { margin-bottom: 0; }
 @media (max-width: 740px) {
   .toilet-grid { grid-template-columns: minmax(0, 1fr); }
   .toilet-panel { grid-row: 1; }

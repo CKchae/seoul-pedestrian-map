@@ -1,10 +1,7 @@
 "use strict";
 
-(async () => {
+function createToiletPicker(map, data, { exampleStation } = {}) {
   const el = id => document.getElementById(id);
-  const response = await fetch("routes.json?v=1");
-  if (!response.ok) throw new Error("Missing toilet routes");
-  const data = await response.json();
   const number = new Intl.NumberFormat("ko-KR");
   const km = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
   const walkingSpeed = 4;
@@ -24,21 +21,9 @@
   const search = el("search");
   const station = el("station");
   const speed = el("speed");
-  el("interface").hidden = false;
-  el("load-status").hidden = true;
-  const map = L.map("toilet-map", { minZoom: 9, maxZoom: 18, scrollWheelZoom: false, preferCanvas: true, zoomControl: false });
-  L.control.zoom({ position: "topright" }).addTo(map);
-  L.control.scale({ imperial: false }).addTo(map);
-  L.imageOverlay("../../seoul-atlas.webp", data.bounds).addTo(map);
-  map.attributionControl.setPrefix(false);
-  map.attributionControl.addAttribution('서울특별시 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>');
-  const fitCity = () => map.fitBounds(data.bounds, { padding: [12, 12], animate: false });
-  fitCity();
-  el("map-home").onclick = fitCity;
-  new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(map.getContainer());
-
-  const background = L.layerGroup().addTo(map);
-  const selectedRoute = L.layerGroup().addTo(map);
+  const background = L.layerGroup();
+  const selectedRoute = L.layerGroup();
+  const layers = L.layerGroup([background, selectedRoute]);
   const label = text => {
     const span = document.createElement("span");
     span.textContent = text;
@@ -59,7 +44,9 @@
     el("route-info").hidden = true;
     el("result-empty").hidden = false;
     if (id < 0) {
-      el("result-empty").textContent = "조건에 맞는 대여소가 없습니다.";
+      el("result-empty").textContent = station.disabled
+        ? "조건에 맞는 대여소가 없습니다."
+        : "지도에서 대여소를 누르거나 목록에서 선택하세요.";
       return;
     }
 
@@ -102,14 +89,18 @@
     for (const [id, s] of data.stations.entries()) {
       if ((!district.value || s.district === district.value) && searchable[id].includes(query)) ids.push(id);
     }
-    station.replaceChildren(...ids.map(id => {
+    const options = ids.map(id => {
       const { number, name, district } = data.stations[id];
       return new Option(number + " · " + name + " (" + district + ")", String(id));
-    }));
+    });
+    if (!exampleStation || !ids.length) {
+      options.unshift(new Option(ids.length ? "대여소 선택" : "검색 결과 없음", ""));
+    }
+    station.replaceChildren(...options);
     station.disabled = !ids.length;
-    if (!ids.length) station.add(new Option("검색 결과 없음", ""));
-    const next = ids.includes(preferred) ? preferred : (ids[0] ?? -1);
-    if (next >= 0) station.value = String(next);
+    const firstMatch = (exampleStation || query) ? (ids[0] ?? -1) : -1;
+    const next = ids.includes(preferred) ? preferred : firstMatch;
+    station.value = next >= 0 ? String(next) : "";
     if (next !== active || next < 0) showStation(next);
   }
 
@@ -125,16 +116,41 @@
       }).addTo(background);
   }
 
-  const defaultStation = data.stations.findIndex(s => s.route && s.number === "4753");
+  const defaultStation = data.stations.findIndex(s => s.route && s.number === exampleStation);
   district.onchange = () => refreshChoices();
   search.oninput = () => refreshChoices();
-  station.onchange = () => showStation(Number(station.value));
+  station.onchange = () => showStation(station.value === "" ? -1 : Number(station.value));
   speed.oninput = setTimes;
   refreshChoices(defaultStation);
   el("data-coverage").textContent =
     "좌표가 확인된 개방 화장실 " + number.format(data.sourceLocations) + "곳 중 " +
     number.format(data.connectedLocations) + "곳을 도로망에 연결했습니다. 자전거 도로망 기준일 " + data.networkDate + ".";
-})().catch(() => {
-  document.getElementById("load-status").hidden = false;
-  document.getElementById("load-status").textContent = "경로 자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
-});
+  return { show: () => layers.addTo(map), hide: () => layers.remove() };
+}
+
+async function openToiletPage() {
+  const el = id => document.getElementById(id);
+  try {
+    const response = await fetch("routes.json?v=1");
+    if (!response.ok) throw new Error("Missing toilet routes");
+    const data = await response.json();
+    el("interface").hidden = false;
+    el("load-status").hidden = true;
+    const map = L.map("toilet-map", { minZoom: 9, maxZoom: 18, scrollWheelZoom: false, preferCanvas: true, zoomControl: false });
+    L.control.zoom({ position: "topright" }).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+    L.imageOverlay("../../seoul-atlas.webp", data.bounds).addTo(map);
+    map.attributionControl.setPrefix(false);
+    map.attributionControl.addAttribution('서울특별시 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>');
+    const fitCity = () => map.fitBounds(data.bounds, { padding: [12, 12], animate: false });
+    fitCity();
+    el("map-home").onclick = fitCity;
+    new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(map.getContainer());
+    createToiletPicker(map, data, { exampleStation: "4753" }).show();
+  } catch {
+    el("load-status").hidden = false;
+    el("load-status").textContent = "경로 자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
+  }
+}
+
+if (document.getElementById("toilet-map")) openToiletPage();

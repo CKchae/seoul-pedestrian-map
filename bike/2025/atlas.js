@@ -100,11 +100,15 @@
     const day = element("atlas-day");
     const period = element("bike-period");
     const seasonPanel = element("atlas-seasonal");
+    const toiletPanel = element("atlas-toilets");
+    const sidebar = seasonPanel.closest(".atlas-side");
     const routeSummary = element("route-summary");
     let cyclingRequest;
     let routeZoomed = false;
     let seasonalRequest;
     let showSeason;
+    let toiletRequest;
+    let toiletPicker;
     const selection = () => od.months[period.value] ?? od;
     const stationRecords = atlas.stations.map(([number,name,district,lat,lon,group,names,departures,returns,months]) =>
       ({number,name,district,lat,lon,group,names,departures,returns,months}));
@@ -452,11 +456,32 @@
       }
     }
 
+    async function renderToilets() {
+      modeHelp.textContent = "화장실 경로를 불러오는 중입니다.";
+      try {
+        toiletRequest ??= readJSON("toilets/routes.json?v=1").catch((error) => {
+          toiletRequest = undefined;
+          throw error;
+        });
+        const routes = await toiletRequest;
+        if (currentMode !== "toilets") return;
+        toiletPicker ??= createToiletPicker(map, routes);
+        toiletPicker.show();
+        toiletPanel.hidden = false;
+        modeHelp.textContent = "대여소를 고르면 가까운 개방 화장실까지의 추정 경로를 보여줍니다.";
+      } catch {
+        if (currentMode === "toilets") {
+          modeHelp.textContent = "경로를 불러오지 못했습니다. 화장실 모드 버튼을 다시 눌러 주세요.";
+        }
+      }
+    }
+
     function setMode(mode) {
+      const leavingToilets = currentMode === "toilets" && mode !== "toilets";
       currentMode = mode;
       clearRide();
       map.closePopup();
-      if (routeZoomed) boundsFit();
+      if (routeZoomed || leavingToilets) boundsFit();
       stationLayer.clearLayers();
       routeLayer.clearLayers();
       routeRenderer.remove();
@@ -464,14 +489,21 @@
       stationDetail.hidden = true;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
       mapNode.classList.toggle("atlas-dim",mode!=="zones");
-      element("atlas-legend").hidden = mode === "seasonal";
+      element("atlas-legend").hidden = mode === "seasonal" || mode === "toilets";
       seasonPanel.hidden = true;
-      seasonPanel.closest(".atlas-side").classList.toggle("is-seasonal", mode === "seasonal");
+      toiletPanel.hidden = true;
+      if (leavingToilets) toiletPicker?.hide();
+      sidebar.classList.toggle("is-seasonal", mode === "seasonal");
+      sidebar.classList.toggle("is-toilets", mode === "toilets");
+      if (leavingToilets || mode === "toilets") toiletPanel.parentElement.scrollTop = 0;
       element("atlas-flow").hidden = !flows[mode];
       if (mode === "seasonal") {
         title.textContent = "계절별 용도지역 이동";
         boundsFit();
         renderSeasonal();
+      } else if (mode === "toilets") {
+        title.textContent = "화장실까지 몇 분?";
+        renderToilets();
       } else if (mode === "zones" || mode === "stations") {
         title.textContent = mode==="zones" ? "용도지역 범례" : "선택 기간 대여 건수";
         modeHelp.textContent = mode==="zones"
@@ -492,19 +524,35 @@
       }
     }
     day.addEventListener("change",() => setMode(currentMode));
-    period.addEventListener("change",() => { if (currentMode !== "seasonal") setMode(currentMode); });
+    period.addEventListener("change",() => {
+      if (currentMode !== "seasonal" && currentMode !== "toilets") setMode(currentMode);
+    });
     for (const button of modeButtons) {
       button.disabled = false;
-      button.addEventListener("click",() => setMode(button.dataset.mode));
+      button.addEventListener("click",() => {
+        const mode = button.dataset.mode;
+        if (mode === "toilets" && location.hash !== "#toilets") history.replaceState(null, "", "#toilets");
+        if (mode !== "toilets" && location.hash === "#toilets") {
+          history.replaceState(null, "", mode === "seasonal" ? "#seasonal" : "#atlas");
+        }
+        setMode(mode);
+      });
     }
-    document.querySelector('a[href="#seasonal"]').addEventListener("click", (event) => {
-      event.preventDefault();
-      if (location.hash !== "#seasonal") history.pushState(null, "", "#seasonal");
-      setMode("seasonal");
-      element("atlas").scrollIntoView({ block: "start" });
+    const linkedModes = new Map([["#seasonal", "seasonal"], ["#toilets", "toilets"]]);
+    for (const [hash, mode] of linkedModes) {
+      document.querySelector('a[href="' + hash + '"]').addEventListener("click", (event) => {
+        event.preventDefault();
+        if (location.hash !== hash) history.pushState(null, "", hash);
+        setMode(mode);
+        element("atlas").scrollIntoView({ block: "start" });
+      });
+    }
+    window.addEventListener("hashchange", () => {
+      const mode = linkedModes.get(location.hash);
+      if (mode) setMode(mode);
+      else if (currentMode === "toilets" && (!location.hash || location.hash === "#atlas")) setMode("zones");
     });
-    window.addEventListener("hashchange", () => { if (location.hash === "#seasonal") setMode("seasonal"); });
-    setMode(location.hash === "#seasonal" ? "seasonal" : "zones");
+    setMode(linkedModes.get(location.hash) ?? "zones");
     message.hidden = true;
   }
 
